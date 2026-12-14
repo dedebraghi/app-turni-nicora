@@ -2,8 +2,8 @@ name: Keep Supabase Alive
 
 on:
   schedule:
-    # Esegue ogni 2 giorni alle ore 04:00 UTC per garantire che il database non venga mai considerato inattivo
-    - cron: '0 4 */2 * *'
+    # Esegue due volte al giorno (04:00 e 16:00 UTC) per garantire attività Postgres continua
+    - cron: '0 4,16 * * *'
   workflow_dispatch: # Permette di testarlo manualmente con un pulsante da GitHub
 
 jobs:
@@ -11,21 +11,49 @@ jobs:
     name: Ping Supabase Database
     runs-on: ubuntu-latest
     steps:
-      - name: Ping Supabase REST API
+      - name: Ping Supabase REST API and Postgres RPC
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL || 'https://orxvvlgaguekvdnhqqft.supabase.co' }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9yeHZ2bGdhZ3Vla3ZkbmhxcWZ0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk5MDM1NDQsImV4cCI6MjEwNTQ3OTU0NH0.m2RLp51PV_-v3T3zgmsZmMyh7ecy_8K_CUIptsyAReQ' }}
         run: |
-          echo "Sending keep-alive ping to Supabase..."
-          RESPONSE_CODE=$(curl -s -o /dev/null -w "%{http_code}" -X GET "${SUPABASE_URL}/rest/v1/employees?select=id&limit=1" \
-            -H "apikey: ${SUPABASE_ANON_KEY}" \
-            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}")
-          
-          echo "Supabase responded with HTTP status: $RESPONSE_CODE"
-          
-          if [ "$RESPONSE_CODE" -ge 200 ] && [ "$RESPONSE_CODE" -lt 300 ]; then
-            echo "✅ Ping riuscito con successo! Il database rimarrà attivo."
-          else
-            echo "⚠️ Attenzione: risposta inattesa ($RESPONSE_CODE)."
-            exit 1
-          fi
+          set +e
+
+          check_endpoint() {
+            local label="$1"
+            local method="$2"
+            local url="$3"
+            local body="$4"
+            local code
+
+            if [ -n "$body" ]; then
+              code=$(curl -sS -o /dev/null -w "%{http_code}" -X "$method" "$url" \
+                -H "apikey: ${SUPABASE_ANON_KEY}" \
+                -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
+                -H "Content-Type: application/json" \
+                -d "$body")
+            else
+              code=$(curl -sS -o /dev/null -w "%{http_code}" -X "$method" "$url" \
+                -H "apikey: ${SUPABASE_ANON_KEY}" \
+                -H "Authorization: Bearer ${SUPABASE_ANON_KEY}")
+            fi
+            local curl_rc=$?
+
+            if [ "$curl_rc" -ne 0 ]; then
+              echo "❌ ${label}: errore di rete/DNS curl (exit code ${curl_rc})"
+              return 1
+            fi
+
+            echo "✓ ${label}: HTTP ${code}"
+            if [ "$code" -lt 200 ] || [ "$code" -ge 300 ]; then
+              echo "⚠️ ${label}: risposta HTTP inattesa (${code})"
+              return 1
+            fi
+            return 0
+          }
+
+          echo "Sending keep-alive queries to Supabase..."
+          check_endpoint "Locations SELECT" "GET" "${SUPABASE_URL}/rest/v1/locations?select=id" "" || exit 1
+          check_endpoint "Employees SELECT" "GET" "${SUPABASE_URL}/rest/v1/employees?select=id&limit=1" "" || exit 1
+          check_endpoint "Postgres RPC heartbeat" "POST" "${SUPABASE_URL}/rest/v1/rpc/is_valid_manager_session" '{"p_token":"keepalive-healthcheck-0000"}' || exit 1
+
+          echo "✅ Keep-alive completato con successo (letture + RPC Postgres)."
