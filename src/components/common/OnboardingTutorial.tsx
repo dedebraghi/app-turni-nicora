@@ -124,7 +124,7 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
 
     if (isDesktop) {
       return (
-        <div className="w-full max-w-[340px] bg-neutral-100/90 border border-nicora-sage-border rounded-xl p-1.5 flex items-center justify-between shadow-2xs mt-2.5">
+        <div className="w-full max-w-[340px] bg-neutral-100/90 border border-nicora-sage-border rounded-xl p-1.5 flex items-center justify-between shadow-subtle mt-2.5">
           <div className="flex items-center gap-1 w-full justify-around">
             {navItems.map((item) => {
               const isActive = item.id === activeTab;
@@ -134,7 +134,7 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
                   key={item.id}
                   className={`flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-bold transition-all ${
                     isActive
-                      ? 'bg-nicora-teal text-white shadow-xs'
+                      ? 'bg-nicora-teal text-white shadow-sm'
                       : 'text-neutral-500 bg-white/70'
                   }`}
                 >
@@ -149,7 +149,7 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
     }
 
     return (
-      <div className="w-full max-w-[310px] bg-white border border-nicora-sage-border rounded-xl p-1.5 flex items-center justify-around shadow-xs mt-3">
+      <div className="w-full max-w-[310px] bg-white border border-nicora-sage-border rounded-xl p-1.5 flex items-center justify-around shadow-sm mt-3">
         {navItems.map((item) => {
           const isActive = item.id === activeTab;
           const Icon = item.icon;
@@ -158,7 +158,7 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
               key={item.id}
               className={`flex flex-col items-center px-1.5 py-1 rounded-lg transition-all ${
                 isActive
-                  ? 'bg-nicora-teal text-white shadow-xs scale-105'
+                  ? 'bg-nicora-teal text-white shadow-sm scale-105'
                   : 'text-neutral-400'
               }`}
             >
@@ -187,7 +187,7 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
         : 'Tocca la scheda "I Miei Turni" in basso per consultare il tuo orario preciso, gli stacchi pranzo e le ore pianificate della settimana.',
       renderGraphic: () => (
         <div className="flex flex-col items-center w-full">
-          <div className="w-full max-w-[280px] bg-white border border-emerald-200/80 rounded-2xl p-3 shadow-xs">
+          <div className="w-full max-w-[280px] bg-white border border-emerald-200/80 rounded-2xl p-3 shadow-sm">
             <div className="flex items-center justify-between pb-2 border-b border-gray-100">
               <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full">
                 Mercoledì 15 Ottobre
@@ -220,7 +220,7 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
         : 'Nella scheda "Oggi" in basso trovi in tempo reale i colleghi in servizio nel vivaio e nel tuo reparto, così saprai sempre su chi contare.',
       renderGraphic: () => (
         <div className="flex flex-col items-center w-full">
-          <div className="w-full max-w-[280px] bg-white border border-gray-200/80 rounded-2xl p-3 shadow-xs space-y-2">
+          <div className="w-full max-w-[280px] bg-white border border-gray-200/80 rounded-2xl p-3 shadow-sm space-y-2">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div className="w-7 h-7 rounded-full bg-nicora-teal text-white flex items-center justify-center text-xs font-bold font-serif">
@@ -264,7 +264,7 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
         : 'Usa la scheda "Richieste" in basso per indicare i giorni in cui hai bisogno di un permesso o di ferie. Riceverai un riscontro appena il responsabile le valuta.',
       renderGraphic: () => (
         <div className="flex flex-col items-center w-full">
-          <div className="w-full max-w-[280px] bg-white border border-gray-200/80 rounded-2xl p-3 shadow-xs">
+          <div className="w-full max-w-[280px] bg-white border border-gray-200/80 rounded-2xl p-3 shadow-sm">
             <div className="flex items-center justify-between pb-1.5 border-b border-gray-100">
               <span className="text-xs font-bold text-neutral-800 flex items-center gap-1.5">
                 <Mail size={13} className="text-nicora-orange" /> Domanda di Permesso
@@ -292,7 +292,7 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
         : 'In alto nell\'header trovi l\'icona circolare di aggiornamento. Toccala per svuotare la memoria temporanea e scaricare i turni aggiornati dal server, senza dover rifare l\'accesso.',
       renderGraphic: () => (
         <div className="flex flex-col items-center w-full">
-          <div className="w-full max-w-[280px] bg-gradient-to-r from-nicora-teal-dark to-nicora-teal text-white rounded-2xl p-3 shadow-xs">
+          <div className="w-full max-w-[280px] bg-gradient-to-r from-nicora-teal-dark to-nicora-teal text-white rounded-2xl p-3 shadow-sm">
             <div className="flex items-center justify-between pb-2 border-b border-white/20">
               <span className="text-[11px] font-serif font-bold text-white">Barra Superiore</span>
               <div className="flex items-center gap-1.5">
@@ -329,7 +329,7 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
         : 'Nella scheda "Oggi" monitori in tempo reale tutti i colleghi al lavoro oggi nella sede selezionata, controllando i reparti attivi e la copertura della cassa.',
       renderGraphic: () => (
         <div className="flex flex-col items-center w-full">
-          <div className="w-full max-w-[280px] bg-white border border-emerald-200/80 rounded-2xl p-3 shadow-xs space-y-2 text-left">
+          <div className="w-full max-w-[280px] bg-white border border-emerald-200/80 rounded-2xl p-3 shadow-sm space-y-2 text-left">
             <div className="flex items-center justify-between pb-1.5 border-b border-gray-100">
               <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full">
                 Oggi in Sede
@@ -381,7 +381,7 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
         : 'Tocca la scheda "Tabellone" in basso per scorrere i giorni della settimana, verificare la copertura dei reparti e individuare subito eventuali orari o mansioni scoperte.',
       renderGraphic: () => (
         <div className="flex flex-col items-center w-full">
-          <div className="w-full max-w-[280px] bg-white border border-gray-200/80 rounded-2xl p-3 shadow-xs text-left">
+          <div className="w-full max-w-[280px] bg-white border border-gray-200/80 rounded-2xl p-3 shadow-sm text-left">
             <div className="flex items-center justify-between pb-1.5 border-b border-gray-100">
               <span className="text-[11px] font-bold text-neutral-800">Settimana 42 • Sede Gazzada</span>
               <span className="text-[9px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full">
@@ -416,7 +416,7 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
         'Il motore calcola i turni ripartendo le ore di contratto su 5 giorni a settimana, preserva 2 giorni di riposo, garantisce 11h tra turni e assegna ogni reparto in base al punteggio competenze (1-10).',
       renderGraphic: () => (
         <div className="flex flex-col items-center w-full">
-          <div className="w-full max-w-[280px] bg-white border border-emerald-200 rounded-2xl p-3 shadow-xs text-left">
+          <div className="w-full max-w-[280px] bg-white border border-emerald-200 rounded-2xl p-3 shadow-sm text-left">
             <div className="flex items-center gap-2 pb-2 border-b border-emerald-100">
               <div className="w-7 h-7 rounded-lg bg-nicora-teal text-white flex items-center justify-center">
                 <Cpu size={14} />
@@ -455,7 +455,7 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
         : 'Quando generi i turni, restano in bozza privata per consentirti modifiche con calma. Quando sei pronto, premi "Pubblica" per renderli ufficiali per tutti i collaboratori.',
       renderGraphic: () => (
         <div className="flex flex-col items-center w-full">
-          <div className="w-full max-w-[280px] bg-white border border-amber-300 rounded-2xl p-3 shadow-xs text-left">
+          <div className="w-full max-w-[280px] bg-white border border-amber-300 rounded-2xl p-3 shadow-sm text-left">
             <div className="flex items-center justify-between pb-1.5 border-b border-amber-100">
               <span className="text-[10px] font-bold text-amber-900 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200 flex items-center gap-1">
                 <Clock size={10} className="text-amber-600" /> Bozza non pubblicata
@@ -467,7 +467,7 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
             </p>
             <div className="mt-2.5 pt-2 border-t border-neutral-100 flex items-center justify-between">
               <span className="text-[10px] text-emerald-700 font-bold">Turni pronti?</span>
-              <span className="bg-emerald-600 text-white text-[10px] font-bold px-2.5 py-1 rounded-lg flex items-center gap-1 shadow-2xs">
+              <span className="bg-emerald-600 text-white text-[10px] font-bold px-2.5 py-1 rounded-lg flex items-center gap-1 shadow-subtle">
                 <Send size={10} /> Pubblica allo Staff
               </span>
             </div>
@@ -485,7 +485,7 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
         'In caso di malattia o assenza improvvisa, tocca il turno nel "Tabellone": il sistema ti suggerisce all\'istante i collaboratori idonei e disponibili, privilegiando chi è a riposo senza creare vuoti altrove.',
       renderGraphic: () => (
         <div className="flex flex-col items-center w-full">
-          <div className="w-full max-w-[280px] bg-white border border-rose-200 rounded-2xl p-3 shadow-xs text-left">
+          <div className="w-full max-w-[280px] bg-white border border-rose-200 rounded-2xl p-3 shadow-sm text-left">
             <div className="flex items-center justify-between pb-1.5 border-b border-gray-100">
               <span className="text-[10px] font-bold text-rose-700 flex items-center gap-1">
                 <AlertTriangle size={12} /> Assenza improvvisa
@@ -497,7 +497,7 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
                 <span className="text-[9px] uppercase font-bold text-emerald-800 block">Sostituto suggerito:</span>
                 <span className="text-xs font-bold text-neutral-900">Chiara B. (Serra Fredda)</span>
               </div>
-              <span className="text-[10px] font-semibold text-emerald-700 bg-white px-2 py-1 rounded-lg border border-emerald-200 shadow-2xs">
+              <span className="text-[10px] font-semibold text-emerald-700 bg-white px-2 py-1 rounded-lg border border-emerald-200 shadow-subtle">
                 Assegna
               </span>
             </div>
@@ -516,7 +516,7 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
         : 'Tocca la scheda "Personale" per gestire l\'organico, modificare al volo le ore di contratto (40h, 30h, 24h, 20h) e tarare i punteggi da 1 a 10 per reparto usati dall\'algoritmo per bilanciare i turni.',
       renderGraphic: () => (
         <div className="flex flex-col items-center w-full">
-          <div className="w-full max-w-[280px] bg-white border border-gray-200 rounded-2xl p-3 shadow-xs text-left">
+          <div className="w-full max-w-[280px] bg-white border border-gray-200 rounded-2xl p-3 shadow-sm text-left">
             <div className="flex items-center justify-between pb-1.5 border-b border-gray-100">
               <span className="text-xs font-bold text-neutral-900">Stefania (Cassa)</span>
               <span className="text-[9px] font-bold text-nicora-teal bg-emerald-50 px-2 py-0.5 rounded-full">
@@ -549,7 +549,7 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
         : 'Nella scheda "Richieste" approvi ferie e permessi. Per gli scambi turno, i due collaboratori si accordano prima tra loro; una volta concordato, la richiesta arriva alla Direzione per la convalida finale.',
       renderGraphic: () => (
         <div className="flex flex-col items-center w-full">
-          <div className="w-full max-w-[280px] bg-white border border-gray-200 rounded-2xl p-2.5 shadow-xs text-left">
+          <div className="w-full max-w-[280px] bg-white border border-gray-200 rounded-2xl p-2.5 shadow-sm text-left">
             <div className="flex items-center justify-between pb-1 border-b border-gray-100">
               <span className="text-[11px] font-bold text-neutral-800 flex items-center gap-1">
                 <ArrowLeftRight size={12} className="text-nicora-orange" /> Scambio Turno
@@ -575,16 +575,16 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
         'Solo tu come responsabile vedi: il pulsante "Genera Bozza", la cancellazione e override manuale dei turni, l\'export PDF stampabile A4, la matrice competenze e la tab "Personale".',
       renderGraphic: () => (
         <div className="flex flex-col items-center w-full">
-          <div className="w-full max-w-[280px] bg-gradient-to-br from-nicora-teal-dark to-nicora-teal text-white rounded-2xl p-3 shadow-xs text-left">
+          <div className="w-full max-w-[280px] bg-gradient-to-br from-nicora-teal-dark to-nicora-teal text-white rounded-2xl p-3 shadow-sm text-left">
             <div className="flex items-center gap-1.5 pb-1.5 border-b border-white/20">
               <Shield size={14} className="text-amber-300" />
               <span className="text-[11px] font-bold">Privilegi Esclusivi Responsabile</span>
             </div>
             <div className="pt-2 grid grid-cols-2 gap-1.5 text-[9.5px]">
-              <span className="bg-white/10 px-2 py-1 rounded-lg">⚡ Genera & Pubblica</span>
-              <span className="bg-white/10 px-2 py-1 rounded-lg">📄 Stampa A4 / PDF</span>
-              <span className="bg-white/10 px-2 py-1 rounded-lg">👥 Gestione Organico</span>
-              <span className="bg-white/10 px-2 py-1 rounded-lg">✏️ Override Turni</span>
+              <span className="bg-white/10 px-2 py-1 rounded-lg">Genera & Pubblica</span>
+              <span className="bg-white/10 px-2 py-1 rounded-lg">Stampa A4 / PDF</span>
+              <span className="bg-white/10 px-2 py-1 rounded-lg">Gestione Organico</span>
+              <span className="bg-white/10 px-2 py-1 rounded-lg">Override Turni</span>
             </div>
           </div>
           {renderMiniNavBar('planner')}
@@ -610,7 +610,7 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4 animate-tutorial-backdrop"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4 animate-tutorial-backdrop"
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
@@ -623,10 +623,10 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
       }`}>
         
         {/* Banner superiore esplicito di Benvenuto & Tutorial */}
-        <div className="bg-gradient-to-r from-nicora-teal-dark via-nicora-teal to-nicora-teal-dark text-white px-5 py-2.5 flex items-center justify-between shadow-xs">
+        <div className="bg-gradient-to-r from-nicora-teal-dark via-nicora-teal to-nicora-teal-dark text-white px-5 py-2.5 flex items-center justify-between shadow-sm">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-emerald-100">
+            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-emerald-100">
               Benvenuto • Guida Rapida all'App
             </span>
           </div>
@@ -702,7 +702,7 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
             <button
               type="button"
               onClick={handleNext}
-              className="flex items-center gap-1.5 px-4 py-2.5 bg-nicora-teal hover:bg-nicora-teal-hover active:scale-95 text-white text-xs font-bold rounded-xl shadow-xs transition-transform cursor-pointer"
+              className="flex items-center gap-1.5 px-4 py-2.5 bg-nicora-teal hover:bg-nicora-teal-hover active:scale-95 text-white text-xs font-bold rounded-xl shadow-sm transition-transform cursor-pointer"
             >
               <span>{currentStep === slides.length - 1 ? 'Inizia' : 'Avanti'}</span>
               {currentStep === slides.length - 1 ? (

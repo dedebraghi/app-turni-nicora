@@ -75,7 +75,7 @@ export const ClearShiftsModal: React.FC<ClearShiftsModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4 animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-4 animate-in fade-in duration-150">
       <div className="w-full max-w-lg bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] animate-in zoom-in-95 duration-150">
         
         {/* Header */}
@@ -111,7 +111,7 @@ export const ClearShiftsModal: React.FC<ClearShiftsModalProps> = ({
           </p>
 
           {/* Opzione 1: Consigliata (Solo turni da oggi in poi) */}
-          <div className="bg-emerald-50/70 border border-emerald-300 rounded-2xl p-4 space-y-3 transition-all hover:shadow-xs">
+          <div className="bg-emerald-50/70 border border-emerald-300 rounded-2xl p-4 space-y-3 transition-all hover:shadow-sm">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-emerald-600/10 text-emerald-700 flex items-center justify-center flex-shrink-0 mt-0.5">
@@ -122,7 +122,7 @@ export const ClearShiftsModal: React.FC<ClearShiftsModalProps> = ({
                     <span className="font-bold text-emerald-950 text-sm">
                       Elimina solo i turni da oggi in poi
                     </span>
-                    <span className="bg-emerald-700 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider">
+                    <span className="bg-emerald-700 text-white text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
                       Consigliato
                     </span>
                   </div>
@@ -138,7 +138,7 @@ export const ClearShiftsModal: React.FC<ClearShiftsModalProps> = ({
               type="button"
               onClick={handleClearFuture}
               disabled={futureCount === 0}
-              className={`w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer ${
+              className={`w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer ${
                 futureCount > 0
                   ? 'bg-emerald-700 hover:bg-emerald-800 text-white active:scale-98'
                   : 'bg-neutral-200 text-neutral-400 cursor-not-allowed'
@@ -154,7 +154,7 @@ export const ClearShiftsModal: React.FC<ClearShiftsModalProps> = ({
           </div>
 
           {/* Opzione 2: Svuota un mese intero */}
-          <div className="bg-amber-50/70 border border-amber-300 rounded-2xl p-4 space-y-3 transition-all hover:shadow-xs">
+          <div className="bg-amber-50/70 border border-amber-300 rounded-2xl p-4 space-y-3 transition-all hover:shadow-sm">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-amber-600/10 text-amber-700 flex items-center justify-center flex-shrink-0 mt-0.5">
@@ -165,7 +165,7 @@ export const ClearShiftsModal: React.FC<ClearShiftsModalProps> = ({
                     <span className="font-bold text-amber-950 text-sm">
                       Svuota un mese intero
                     </span>
-                    <span className="bg-amber-700 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider">
+                    <span className="bg-amber-700 text-white text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
                       Mese Intero
                     </span>
                   </div>
@@ -190,7 +190,7 @@ export const ClearShiftsModal: React.FC<ClearShiftsModalProps> = ({
               type="button"
               onClick={handleClearMonth}
               disabled={monthCount === 0}
-              className={`w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer ${
+              className={`w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer ${
                 monthCount > 0
                   ? 'bg-amber-700 hover:bg-amber-800 text-white active:scale-98'
                   : 'bg-neutral-200 text-neutral-400 cursor-not-allowed'
@@ -217,7 +217,7 @@ export const ClearShiftsModal: React.FC<ClearShiftsModalProps> = ({
                     <Flame size={15} className="text-rose-600" />
                     <span>Svuota TUTTO il database (incluso lo storico)</span>
                   </span>
-                  <span className="bg-rose-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider">
+                  <span className="bg-rose-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
                     Danger Zone
                   </span>
                 </div>
@@ -233,7 +233,7 @@ export const ClearShiftsModal: React.FC<ClearShiftsModalProps> = ({
               type="button"
               onClick={handleClearAll}
               disabled={totalCount === 0}
-              className={`w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer ${
+              className={`w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer ${
                 totalCount > 0
                   ? 'bg-rose-600 hover:bg-rose-700 text-white active:scale-98'
                   : 'bg-neutral-200 text-neutral-400 cursor-not-allowed'

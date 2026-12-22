@@ -91,7 +91,7 @@ export const EditShiftModal: React.FC<EditShiftModalProps> = ({
       : 'Orario speciale concordato personalizzato');
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4 animate-in fade-in duration-150">
       <div className="w-full max-w-md bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden animate-in slide-in-from-bottom duration-200">
         
         {/* Header */}
@@ -118,16 +118,16 @@ export const EditShiftModal: React.FC<EditShiftModalProps> = ({
           
           {/* Badge Spiegazione Orario Speciale */}
           {shift.isCustomHours && (
-            <div className="bg-gradient-to-r from-amber-50 to-orange-50/70 border border-amber-300/80 rounded-2xl p-3 flex items-start gap-2.5 shadow-2xs">
-              <div className="w-7 h-7 rounded-xl bg-amber-500 text-white flex items-center justify-center flex-shrink-0 mt-0.5 shadow-xs">
+            <div className="bg-gradient-to-r from-amber-50 to-orange-50/70 border border-amber-300/80 rounded-2xl p-3 flex items-start gap-2.5 shadow-subtle">
+              <div className="w-7 h-7 rounded-xl bg-amber-500 text-white flex items-center justify-center flex-shrink-0 mt-0.5 shadow-sm">
                 <Sparkles size={14} />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-900">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-amber-900">
                     Motivo Dicitura "Speciale"
                   </span>
-                  <span className="bg-amber-200/80 text-amber-900 text-[9px] font-black px-1.5 py-0.2 rounded-full border border-amber-300">
+                  <span className="bg-amber-200/80 text-amber-900 text-[9px] font-bold px-1.5 py-0.5 rounded-full border border-amber-300">
                     {shift.startTime || '08:30'} — {shift.endTime || '14:30'}
                   </span>
                 </div>
@@ -151,11 +151,11 @@ export const EditShiftModal: React.FC<EditShiftModalProps> = ({
                   onClick={() => handleTypeSelect(t)}
                   className={`py-2 px-1 rounded-lg font-bold capitalize transition-all border text-[11px] touch-manipulation min-h-[38px] ${
                     type === t
-                      ? 'bg-nicora-orange text-white border-nicora-orange shadow-xs'
+                      ? 'bg-nicora-orange text-white border-nicora-orange shadow-sm'
                       : 'bg-neutral-50 text-neutral-600 border-nicora-border hover:bg-neutral-100'
                   }`}
                 >
-                  {t === 'riposo' ? 'Riposo' : t === 'ferie' ? '🌴 Ferie' : t === 'malattia' ? '🏥 Malat.' : t}
+                  {t === 'riposo' ? 'Riposo' : t === 'ferie' ? 'Ferie' : t === 'malattia' ? 'Malattia' : t}
                 </button>
               ))}
             </div>
@@ -176,7 +176,7 @@ export const EditShiftModal: React.FC<EditShiftModalProps> = ({
                   onClose();
                   onFindReplacement(shift);
                 }}
-                className="bg-nicora-orange hover:bg-nicora-orange-hover text-white text-[11px] font-bold px-2.5 py-1 rounded-lg shadow-xs active:scale-95"
+                className="bg-nicora-orange hover:bg-nicora-orange-hover text-white text-[11px] font-bold px-2.5 py-1 rounded-lg shadow-sm active:scale-95"
               >
                 Trova Sostituto
               </button>
@@ -199,8 +199,8 @@ export const EditShiftModal: React.FC<EditShiftModalProps> = ({
                     className={`py-1.5 px-1 rounded-lg font-bold text-[11px] border transition-all truncate text-center ${
                       department === dept
                         ? dept === 'Cassa'
-                          ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
-                          : 'bg-nicora-teal text-white border-nicora-teal shadow-xs'
+                          ? 'bg-rose-600 text-white border-rose-600 shadow-sm'
+                          : 'bg-nicora-teal text-white border-nicora-teal shadow-sm'
                         : 'bg-neutral-50 text-neutral-700 border-nicora-border hover:bg-neutral-100'
                     }`}
                   >
@@ -233,12 +233,12 @@ export const EditShiftModal: React.FC<EditShiftModalProps> = ({
                       onClick={() => handleContinuatoSlot(slot)}
                       className={`py-1.5 px-1 rounded-lg text-center font-bold text-[10px] border transition-all ${
                         isSelected
-                          ? 'bg-nicora-orange text-white border-nicora-orange shadow-xs'
+                          ? 'bg-nicora-orange text-white border-nicora-orange shadow-sm'
                           : 'bg-white text-neutral-700 border-orange-200 hover:bg-orange-100/60'
                       }`}
                       title={`Scaglione ${sIdx + 1}: ${slot.label}`}
                     >
-                      <div className="font-black leading-tight">{slot.label}</div>
+                      <div className="font-bold leading-tight">{slot.label}</div>
                       <div className={`text-[9px] ${isSelected ? 'text-white/90' : 'text-neutral-400'}`}>
                         Scaglione {sIdx + 1}
                       </div>
@@ -306,7 +306,7 @@ export const EditShiftModal: React.FC<EditShiftModalProps> = ({
             </button>
             <button
               type="submit"
-              className="flex-1 py-3 bg-nicora-orange hover:bg-nicora-orange-hover text-white font-bold rounded-xl shadow-xs flex items-center justify-center gap-1.5 transition-transform active:scale-[0.98] min-h-[44px]"
+              className="flex-1 py-3 bg-nicora-orange hover:bg-nicora-orange-hover text-white font-bold rounded-xl shadow-sm flex items-center justify-center gap-1.5 transition-transform active:scale-[0.98] min-h-[44px]"
             >
               <Check size={16} />
               <span>Salva Modifiche</span>

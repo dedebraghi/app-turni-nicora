@@ -128,7 +128,7 @@ export const StaffManagement: React.FC<StaffManagementProps> = ({
           <div>
             <div className="flex items-center gap-2">
               <Users size={22} className="text-nicora-teal" />
-              <h2 className="text-lg sm:text-xl font-black text-nicora-title">
+              <h2 className="text-lg sm:text-xl font-bold text-nicora-title">
                 Gestione Staff & Collaboratori
               </h2>
             </div>
@@ -139,7 +139,7 @@ export const StaffManagement: React.FC<StaffManagementProps> = ({
 
           <button
             onClick={openCreateModal}
-            className="bg-nicora-orange hover:bg-nicora-orange-hover text-white font-extrabold text-xs px-4 py-2.5 rounded-xl shadow-xs flex items-center justify-center gap-1.5 transition-transform active:scale-95 touch-manipulation min-h-[44px]"
+            className="bg-nicora-orange hover:bg-nicora-orange-hover text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-sm flex items-center justify-center gap-1.5 transition-transform active:scale-95 touch-manipulation min-h-[44px]"
           >
             <UserPlus size={16} />
             <span>Nuovo Collaboratore</span>
@@ -150,23 +150,23 @@ export const StaffManagement: React.FC<StaffManagementProps> = ({
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
           <div className="bg-neutral-50 p-2.5 rounded-xl border border-neutral-100 text-center">
             <span className="text-[10px] uppercase font-bold text-neutral-400 block">Attivi</span>
-            <span className="text-lg font-black text-neutral-800">{activeEmployees.length}</span>
+            <span className="text-lg font-bold text-neutral-800">{activeEmployees.length}</span>
           </div>
           <div className="bg-emerald-50/60 p-2.5 rounded-xl border border-emerald-100 text-center">
             <span className="text-[10px] uppercase font-bold text-emerald-700 block">Full-Time (40h)</span>
-            <span className="text-lg font-black text-emerald-800">
+            <span className="text-lg font-bold text-emerald-800">
               {activeEmployees.filter((e) => (e.contractHours || 40) >= 36).length}
             </span>
           </div>
           <div className="bg-sky-50/60 p-2.5 rounded-xl border border-sky-100 text-center">
             <span className="text-[10px] uppercase font-bold text-sky-700 block">Part-Time</span>
-            <span className="text-lg font-black text-sky-800">
+            <span className="text-lg font-bold text-sky-800">
               {activeEmployees.filter((e) => (e.contractHours || 40) < 36).length}
             </span>
           </div>
           <div className="bg-neutral-100 p-2.5 rounded-xl border border-neutral-200 text-center">
             <span className="text-[10px] uppercase font-bold text-neutral-500 block">Archiviati</span>
-            <span className="text-lg font-black text-neutral-600">{archivedEmployees.length}</span>
+            <span className="text-lg font-bold text-neutral-600">{archivedEmployees.length}</span>
           </div>
         </div>
       </div>
@@ -180,7 +180,7 @@ export const StaffManagement: React.FC<StaffManagementProps> = ({
             onClick={() => setTabFilter('active')}
             className={`flex-1 sm:flex-initial py-2 px-4 rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 transition-all ${
               tabFilter === 'active'
-                ? 'bg-white text-nicora-teal shadow-xs'
+                ? 'bg-white text-nicora-teal shadow-sm'
                 : 'text-neutral-500 hover:text-neutral-800'
             }`}
           >
@@ -192,7 +192,7 @@ export const StaffManagement: React.FC<StaffManagementProps> = ({
             onClick={() => setTabFilter('archived')}
             className={`flex-1 sm:flex-initial py-2 px-4 rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 transition-all ${
               tabFilter === 'archived'
-                ? 'bg-white text-neutral-900 shadow-xs'
+                ? 'bg-white text-neutral-900 shadow-sm'
                 : 'text-neutral-500 hover:text-neutral-800'
             }`}
           >
@@ -237,22 +237,22 @@ export const StaffManagement: React.FC<StaffManagementProps> = ({
                   
                   {/* Info Principali */}
                   <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-2xl bg-neutral-100 border border-neutral-200 flex items-center justify-center font-black text-sm text-neutral-700 flex-shrink-0 shadow-xs">
+                    <div className="w-12 h-12 rounded-2xl bg-neutral-100 border border-neutral-200 flex items-center justify-center font-bold text-sm text-neutral-700 flex-shrink-0 shadow-sm">
                       {emp.avatar}
                     </div>
 
                     <div>
                       <div className="flex items-center gap-2">
-                        <h4 className="font-extrabold text-sm sm:text-base text-nicora-title">
+                        <h4 className="font-bold text-sm sm:text-base text-nicora-title">
                           {emp.name}
                         </h4>
                         {emp.isManager && (
-                          <span className="bg-purple-100 text-purple-800 text-[10px] font-black px-2 py-0.5 rounded-full flex items-center gap-0.5">
+                          <span className="bg-sky-100 text-sky-800 text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-0.5">
                             <ShieldCheck size={10} /> Direzione
                           </span>
                         )}
                         {isArchived && (
-                          <span className="bg-neutral-200 text-neutral-700 text-[10px] font-black px-2 py-0.5 rounded-full">
+                          <span className="bg-neutral-200 text-neutral-700 text-[10px] font-bold px-2 py-0.5 rounded-full">
                             Archiviato
                           </span>
                         )}
@@ -337,7 +337,7 @@ export const StaffManagement: React.FC<StaffManagementProps> = ({
                       return (
                         <span
                           key={d}
-                          className={`px-1.5 py-0.2 rounded text-[10px] font-bold ${
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
                             score >= 8
                               ? 'bg-emerald-100 text-emerald-800'
                               : score >= 5
@@ -361,14 +361,14 @@ export const StaffManagement: React.FC<StaffManagementProps> = ({
 
       {/* --- MODALE NUOVO / MODIFICA COLLABORATORE --- */}
       {isNewModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4 animate-in fade-in duration-150">
           <div className="w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden animate-in slide-in-from-bottom duration-200 max-h-[92vh] flex flex-col">
             
             {/* Header Modale */}
             <div className="bg-nicora-teal text-white p-4 sm:p-5 flex items-center justify-between flex-shrink-0">
               <div className="flex items-center gap-2">
                 <Users size={20} className="text-nicora-orange" />
-                <h3 className="font-extrabold text-base sm:text-lg">
+                <h3 className="font-bold text-base sm:text-lg">
                   {editingEmployee ? `Modifica Anagrafica: ${editingEmployee.name}` : 'Nuovo Assunto / Collaboratore'}
                 </h3>
               </div>
@@ -405,7 +405,7 @@ export const StaffManagement: React.FC<StaffManagementProps> = ({
                   <label className="block font-bold text-neutral-800 mb-1">
                     Reparto Primario:
                   </label>
-                  <div className="w-full bg-neutral-100 border border-nicora-border rounded-xl px-3 py-2 text-xs font-black text-nicora-teal flex items-center min-h-[44px]">
+                  <div className="w-full bg-neutral-100 border border-nicora-border rounded-xl px-3 py-2 text-xs font-bold text-nicora-teal flex items-center min-h-[44px]">
                     {computePrimaryRole(formData.skills, activeLocation, formData.id, formData.name)}
                   </div>
                 </div>
@@ -474,7 +474,7 @@ export const StaffManagement: React.FC<StaffManagementProps> = ({
 
               {/* Matrice Competenze (1-10) */}
               <div className="bg-neutral-50 p-3 rounded-2xl border border-neutral-200 space-y-2.5">
-                <label className="block font-extrabold text-neutral-800 text-xs flex items-center gap-1.5">
+                <label className="block font-bold text-neutral-800 text-xs flex items-center gap-1.5">
                   <Award size={14} className="text-amber-500" />
                   <span>Competenze per Reparto (1–10):</span>
                 </label>
@@ -501,7 +501,7 @@ export const StaffManagement: React.FC<StaffManagementProps> = ({
                           }}
                           className="flex-1 accent-nicora-teal"
                         />
-                        <span className="font-black text-xs text-nicora-teal w-6 text-right">
+                        <span className="font-bold text-xs text-nicora-teal w-6 text-right">
                           {score}
                         </span>
                       </div>
@@ -535,7 +535,7 @@ export const StaffManagement: React.FC<StaffManagementProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-3 bg-nicora-orange hover:bg-nicora-orange-hover text-white font-extrabold rounded-xl shadow-xs flex items-center justify-center gap-1.5 transition-transform active:scale-[0.98] min-h-[44px]"
+                  className="flex-1 py-3 bg-nicora-orange hover:bg-nicora-orange-hover text-white font-bold rounded-xl shadow-sm flex items-center justify-center gap-1.5 transition-transform active:scale-[0.98] min-h-[44px]"
                 >
                   <Check size={16} />
                   <span>{editingEmployee ? 'Salva Modifiche' : 'Crea Collaboratore'}</span>

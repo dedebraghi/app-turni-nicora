@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Department, Employee, LocationId, LocationInfo, Shift, ShiftRequest } from '../../domain/types';
 import { getLocationDepartments, normalizeDepartment } from '../../domain/rules';
+import { getDepartmentCellClass, SHIFT_STATUS_THEME } from '../../domain/departmentTheme';
 import { calculateFairnessMetrics } from '../../engine/fairnessTracker';
 import {
   calculateDayCoverage,
@@ -25,6 +26,7 @@ import {
   ArrowRight,
   Award,
   Calendar,
+  CalendarPlus,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -33,6 +35,7 @@ import {
   Info,
   MapPin,
   Monitor,
+  Palmtree,
   Search,
   Send,
   Share2,
@@ -40,7 +43,9 @@ import {
   ShieldCheck,
   Smartphone,
   Sparkles,
+  Stethoscope,
   Trash2,
+  Truck,
   UserSearch,
   Zap,
 } from 'lucide-react';
@@ -266,16 +271,21 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
   const endDay = weekDays[6];
   const weekLabel = `Domenica ${formatItalianDate(startDay.dateStr)} — Sabato ${formatItalianDate(endDay.dateStr)}`;
   const locationAddress = (activeLocation || location.id) === 'gazzada'
-    ? 'Viale Gallarate 26, Gazzada Schianno (VA)'
-    : 'Via Carnia 2, Varese (VA)';
+    ? 'Via Gallarate 26, 21045 Gazzada Schianno (VA)'
+    : 'Via Carnia 133, 21100 Varese (VA)';
 
   const viewParts = startDay.dateStr.split('-');
   const viewYear = parseInt(viewParts[0], 10);
   const viewMonth = parseInt(viewParts[1], 10);
   const locId = (activeLocation || location.id) as LocationId;
-  const isViewMonthDraft = hasDraftGenerated(locId, viewYear, viewMonth);
+  const viewMonthPrefix = `${viewYear}-${String(viewMonth).padStart(2, '0')}-`;
+  const viewMonthShiftsCount = storeShifts.filter(
+    (s) => s.locationId === locId && s.date.startsWith(viewMonthPrefix)
+  ).length;
+  const isEmptyPeriod = viewMonthShiftsCount === 0 && weekStoreShifts.length === 0;
+  const isViewMonthDraft = hasDraftGenerated(locId, viewYear, viewMonth) && viewMonthShiftsCount > 0;
   const isViewMonthPublished = isMonthPublished(locId, viewYear, viewMonth);
-  const hasUnpublishedDraftInView = isViewMonthDraft && !isViewMonthPublished;
+  const hasUnpublishedDraftInView = !isEmptyPeriod && isViewMonthDraft && !isViewMonthPublished;
   const [isPublishing, setIsPublishing] = useState<boolean>(false);
 
   // Calcolo analisi mensile completa per avere la visibilità sull'intero mese a colpo d'occhio
@@ -305,8 +315,8 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
   prevSundayDate.setDate(prevSundayDate.getDate() - 7);
   const prevSundayStr = formatLocalDate(prevSundayDate);
 
-  const prevWeekGapsCount = monthCoverage.weeks.find((w) => w.sundayStr === prevSundayStr)?.weekGaps.length || 0;
-  const nextWeekGapsCount = monthCoverage.weeks.find((w) => w.sundayStr === nextSundayStr)?.weekGaps.length || 0;
+  const prevWeekGapsCount = isEmptyPeriod ? 0 : (monthCoverage.weeks.find((w) => w.sundayStr === prevSundayStr)?.weekGaps.length || 0);
+  const nextWeekGapsCount = isEmptyPeriod ? 0 : (monthCoverage.weeks.find((w) => w.sundayStr === nextSundayStr)?.weekGaps.length || 0);
 
   const handlePublish = async () => {
     if (!onPublishMonth || isPublishing) return;
@@ -331,21 +341,21 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
               {location.name || 'Nicora Garden'}
             </span>
             {hasUnpublishedDraftInView ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-900 font-bold text-xs border border-amber-300 shadow-2xs">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-900 font-bold text-xs border border-amber-300 shadow-subtle">
                 <Clock size={13} className="text-amber-700" />
                 <span>Bozza non pubblicata</span>
               </span>
             ) : !weekHasAnyDraft ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-neutral-100 text-neutral-600 font-semibold text-xs border border-neutral-200 shadow-2xs">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-neutral-100 text-neutral-600 font-semibold text-xs border border-neutral-200 shadow-subtle">
                 <span>Bozza non generata</span>
               </span>
             ) : monthCoverage.totalGapsCount === 0 ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 font-semibold text-xs border border-emerald-200 shadow-2xs">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 font-semibold text-xs border border-emerald-200 shadow-subtle">
                 <ShieldCheck size={14} className="text-emerald-600" />
                 <span>Presidi e Cassa OK (Mese 100% Coperto)</span>
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 text-rose-800 font-bold text-xs border border-rose-200 shadow-2xs">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 text-rose-800 font-bold text-xs border border-rose-200 shadow-subtle">
                 <ShieldAlert size={14} className="text-rose-600" />
                 <span>{monthCoverage.totalGapsCount} {monthCoverage.totalGapsCount === 1 ? 'Scopertura nel Mese' : 'Scoperture nel Mese'}</span>
               </span>
@@ -389,7 +399,7 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
             <div className="flex items-center gap-1 bg-nicora-sage-light p-1 rounded-full border border-nicora-sage-border">
               <button
                 onClick={() => setWeekOffset((p) => p - 1)}
-                className="relative p-1.5 rounded-full text-nicora-text hover:bg-white active:scale-90 transition-all shadow-xs"
+                className="relative p-1.5 rounded-full text-nicora-text hover:bg-white active:scale-90 transition-all shadow-sm"
                 title={`Settimana precedente${prevWeekGapsCount > 0 ? ` (${prevWeekGapsCount} criticità rilevate)` : ''}`}
               >
                 <ChevronLeft size={16} />
@@ -402,7 +412,7 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
               </span>
               <button
                 onClick={() => setWeekOffset((p) => p + 1)}
-                className="relative p-1.5 rounded-full text-nicora-text hover:bg-white active:scale-90 transition-all shadow-xs"
+                className="relative p-1.5 rounded-full text-nicora-text hover:bg-white active:scale-90 transition-all shadow-sm"
                 title={`Settimana successiva${nextWeekGapsCount > 0 ? ` (${nextWeekGapsCount} criticità rilevate)` : ''}`}
               >
                 <ChevronRight size={16} />
@@ -433,7 +443,7 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
             {isManagerMode && (
               <button
                 onClick={onOpenGenerateModal}
-                className="bg-nicora-orange hover:bg-nicora-orange-hover text-white font-bold text-xs px-4 py-2 rounded-xl shadow-xs flex items-center gap-1.5 active:scale-95 transition-transform"
+                className="bg-nicora-orange hover:bg-nicora-orange-hover text-white font-bold text-xs px-4 py-2 rounded-xl shadow-sm flex items-center gap-1.5 active:scale-95 transition-transform"
               >
                 <Zap size={15} />
                 <span>Genera Bozza Turni</span>
@@ -445,7 +455,7 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
               <button
                 type="button"
                 onClick={onOpenClearModal}
-                className="bg-white hover:bg-rose-50 text-neutral-600 hover:text-rose-700 font-semibold text-xs px-3.5 py-2 rounded-xl border border-neutral-200 hover:border-rose-300 flex items-center gap-1.5 active:scale-95 transition-all shadow-xs cursor-pointer"
+                className="bg-white hover:bg-rose-50 text-neutral-600 hover:text-rose-700 font-semibold text-xs px-3.5 py-2 rounded-xl border border-neutral-200 hover:border-rose-300 flex items-center gap-1.5 active:scale-95 transition-all shadow-sm cursor-pointer"
                 title="Gestione svuotamento turni (futuri o storico completo)"
               >
                 <Trash2 size={14} className="text-neutral-400 group-hover:text-rose-600" />
@@ -458,9 +468,9 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
 
         {/* Banner Bozza Mensile in Elaborazione (solo admin) */}
         {isManagerMode && hasUnpublishedDraftInView && onPublishMonth && (
-          <div className="bg-amber-50/90 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+          <div className="bg-amber-50/90 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-subtle">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-2xs">
+              <div className="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-subtle">
                 <Clock size={18} />
               </div>
               <div>
@@ -476,7 +486,7 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
               type="button"
               onClick={handlePublish}
               disabled={isPublishing}
-              className="self-end sm:self-center bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs px-4 py-2 rounded-xl shadow-xs flex items-center gap-1.5 transition-all shrink-0 cursor-pointer disabled:opacity-60"
+              className="self-end sm:self-center bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs px-4 py-2 rounded-xl shadow-sm flex items-center gap-1.5 transition-all shrink-0 cursor-pointer disabled:opacity-60"
             >
               <Send size={13} />
               <span>{isPublishing ? 'Pubblicazione...' : 'Pubblica Turni Ora'}</span>
@@ -484,8 +494,8 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
           </div>
         )}
 
-        {/* Banner Allarme Scopertura Reparti Desktop (solo admin) */}
-        {isManagerMode && (() => {
+        {/* Banner Allarme Scopertura Reparti Desktop (solo admin, nascosto se periodo vuoto) */}
+        {isManagerMode && !isEmptyPeriod && (() => {
           const weekAnalysis: WeekCoverageAnalysis = calculateWeekHourlyCoverage(
             weekDays,
             storeShifts,
@@ -498,7 +508,9 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
             const parts = g.dateStr.split('-');
             const gYear = parseInt(parts[0], 10);
             const gMonth = parseInt(parts[1], 10);
-            return hasDraftGenerated(activeLocation || location.id, gYear, gMonth);
+            const gPrefix = `${gYear}-${String(gMonth).padStart(2, '0')}-`;
+            const hasRealShifts = storeShifts.some((s) => s.locationId === locId && s.date.startsWith(gPrefix));
+            return hasRealShifts && hasDraftGenerated(activeLocation || location.id, gYear, gMonth);
           });
 
           // Se la settimana corrente è interamente coperta:
@@ -506,9 +518,9 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
             // Ma il mese presenta scoperture in altre settimane:
             if (monthCoverage.totalGapsCount > 0 && isViewMonthDraft) {
               return (
-                <div className="border border-sky-200 bg-sky-50/70 text-sky-950 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in fade-in shadow-xs">
+                <div className="border border-sky-200 bg-sky-50/70 text-sky-950 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in fade-in shadow-sm">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-full bg-sky-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                    <div className="w-8 h-8 rounded-full bg-sky-600 text-white flex items-center justify-center shrink-0 shadow-sm">
                       <Info size={17} />
                     </div>
                     <div>
@@ -524,7 +536,7 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
                     <button
                       type="button"
                       onClick={() => jumpToDate(monthCoverage.firstGapDateStr!)}
-                      className="bg-nicora-teal-dark hover:bg-nicora-teal text-white font-semibold text-xs px-3.5 py-2 rounded-xl shadow-xs flex items-center justify-center gap-1.5 active:scale-95 transition-all whitespace-nowrap self-start sm:self-auto cursor-pointer"
+                      className="bg-nicora-teal-dark hover:bg-nicora-teal text-white font-semibold text-xs px-3.5 py-2 rounded-xl shadow-sm flex items-center justify-center gap-1.5 active:scale-95 transition-all whitespace-nowrap self-start sm:self-auto cursor-pointer"
                     >
                       <Calendar size={14} />
                       <span>Vai alla settimana scoperta</span>
@@ -550,7 +562,7 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
             >
               <div className="flex items-center gap-2.5">
                 <div
-                  className={`w-8 h-8 rounded-full text-white flex items-center justify-center flex-shrink-0 shadow-xs ${
+                  className={`w-8 h-8 rounded-full text-white flex items-center justify-center flex-shrink-0 shadow-sm ${
                     currentGap.severity === 'critical' ? 'bg-[#ba1a1a]' : 'bg-amber-500'
                   }`}
                 >
@@ -590,7 +602,7 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
                   type="button"
                   onClick={() => handleIgnoreGap(currentGap.id)}
                   title={`Ignora solo ${currentGap.department} del ${currentGap.dayMeta.dayShort} (${currentGap.startMissing}–${currentGap.endMissing})`}
-                  className="px-3.5 py-2 rounded-xl border border-neutral-300 bg-white/90 hover:bg-white text-neutral-700 text-xs font-semibold active:scale-95 transition-all shadow-xs"
+                  className="px-3.5 py-2 rounded-xl border border-neutral-300 bg-white/90 hover:bg-white text-neutral-700 text-xs font-semibold active:scale-95 transition-all shadow-sm"
                 >
                   Ignora questo presidio
                 </button>
@@ -598,7 +610,7 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsWizardOpen(true)}
-                  className={`font-semibold text-xs px-3.5 py-2 rounded-xl shadow-xs flex items-center justify-center gap-1.5 active:scale-95 transition-all whitespace-nowrap text-white ${
+                  className={`font-semibold text-xs px-3.5 py-2 rounded-xl shadow-sm flex items-center justify-center gap-1.5 active:scale-95 transition-all whitespace-nowrap text-white ${
                     hasCritical
                       ? 'bg-nicora-orange hover:bg-nicora-orange-hover'
                       : 'bg-amber-600 hover:bg-amber-700'
@@ -631,9 +643,9 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
             <button
               type="button"
               onClick={() => setSelectedDeptFilter('all')}
-              className={`px-3 py-1.5 rounded-full font-semibold text-xs whitespace-nowrap shadow-2xs transition-all ${
+              className={`px-3 py-1.5 rounded-full font-semibold text-xs whitespace-nowrap shadow-subtle transition-all ${
                 selectedDeptFilter === 'all'
-                  ? 'bg-nicora-teal text-white shadow-xs'
+                  ? 'bg-nicora-teal text-white shadow-sm'
                   : 'bg-white hover:bg-neutral-50 text-neutral-700 border border-nicora-sage-border'
               }`}
             >
@@ -647,9 +659,9 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
                   key={dept}
                   type="button"
                   onClick={() => setSelectedDeptFilter(dept)}
-                  className={`px-3 py-1.5 rounded-full font-semibold text-xs whitespace-nowrap shadow-2xs transition-all ${
+                  className={`px-3 py-1.5 rounded-full font-semibold text-xs whitespace-nowrap shadow-subtle transition-all ${
                     isSelected
-                      ? 'bg-nicora-orange text-white shadow-xs ring-2 ring-nicora-orange/30'
+                      ? 'bg-nicora-orange text-white shadow-sm ring-2 ring-nicora-orange/30'
                       : 'bg-white hover:bg-neutral-50 text-neutral-700 border border-nicora-sage-border'
                   }`}
                 >
@@ -701,6 +713,33 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
       {/* --- MASTER SPREADSHEET GRID (DESKTOP) --- */}
       {(viewMode === 'desktop' || viewMode === 'responsive') && (
         <div className={viewMode === 'responsive' ? 'hidden md:block' : 'block'}>
+          {isEmptyPeriod ? (
+            <div className="bg-white rounded-2xl border border-nicora-sage-border shadow-clean p-10 text-center space-y-4">
+              <div className="w-14 h-14 rounded-2xl bg-nicora-teal-light text-nicora-teal mx-auto flex items-center justify-center">
+                <CalendarPlus size={26} />
+              </div>
+              <div className="space-y-1.5">
+                <h3 className="font-serif text-xl font-bold text-nicora-title">
+                  Nessun turno pianificato per {monthName} {viewYear}
+                </h3>
+                <p className="text-xs text-nicora-muted max-w-md mx-auto leading-relaxed">
+                  {isManagerMode
+                    ? `Non sono presenti turni per la sede di ${location.shortName} in questo mese. Genera la bozza mensile per iniziare a pianificare.`
+                    : `I turni della sede di ${location.shortName} per questo mese non sono ancora stati pubblicati dalla direzione.`}
+                </p>
+              </div>
+              {isManagerMode && (
+                <button
+                  type="button"
+                  onClick={onOpenGenerateModal}
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-nicora-orange hover:bg-nicora-orange-hover text-white shadow-sm font-bold text-xs active:scale-95 transition-all cursor-pointer"
+                >
+                  <Zap size={15} />
+                  <span>Genera turni del mese</span>
+                </button>
+              )}
+            </div>
+          ) : (
           <div className="bg-white rounded-2xl border border-nicora-sage-border shadow-clean overflow-hidden">
             <div className="overflow-x-auto scrollbar-thin">
               <table className="w-full text-left border-collapse min-w-[950px]">
@@ -710,7 +749,7 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
               <tr className="bg-neutral-50 border-b border-nicora-sage-border">
                 
                 {/* Colonna Collaboratore */}
-                <th className="py-3 px-3.5 text-xs font-extrabold text-neutral-700 w-52 sticky left-0 bg-neutral-50 z-10 border-r border-nicora-sage-border">
+                <th className="py-3 px-3.5 text-xs font-bold text-neutral-700 w-52 sticky left-0 bg-neutral-50 z-10 border-r border-nicora-sage-border">
                   <div className="flex items-center justify-between">
                     <span>Collaboratore ({filteredEmployees.length})</span>
                     <span className="text-[10px] text-neutral-400 font-normal">Giorni</span>
@@ -735,14 +774,16 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
                       }`}
                     >
                       <div className="flex items-center justify-center gap-1">
-                        <span className="font-extrabold text-xs text-nicora-title uppercase">
+                        <span className="font-bold text-xs text-nicora-title uppercase">
                           {day.dayShort}
                         </span>
-                        <span className={`text-xs font-black ${day.isToday ? 'text-nicora-orange' : 'text-neutral-700'}`}>
+                        <span className={`text-xs font-bold ${day.isToday ? 'text-nicora-orange' : 'text-neutral-700'}`}>
                           {day.dayNum}
                         </span>
                         {day.isMerchandiseArrival && (
-                          <span title="Arrivo Merci Vivaio" className="text-[10px]">🚚</span>
+                          <span title="Arrivo Merci Vivaio" className="text-sky-600 inline-flex items-center">
+                            <Truck size={11} />
+                          </span>
                         )}
                         {day.isWeekend && (
                           <span title="Weekend Vivaio" className="text-[10px]">★</span>
@@ -756,7 +797,7 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
                         </span>
                         <span>•</span>
                         {stat.isCassaCovered ? (
-                          <span className="text-emerald-700 font-extrabold flex items-center gap-0.5">
+                          <span className="text-emerald-700 font-bold flex items-center gap-0.5">
                             <ShieldCheck size={10} /> Cassa OK
                           </span>
                         ) : stat.shouldSkipAlerts ? (
@@ -764,7 +805,7 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
                             <span>-</span>
                           </span>
                         ) : (
-                          <span className="text-rose-700 font-black flex items-center gap-0.5 animate-pulse bg-rose-100 px-1 rounded">
+                          <span className="text-rose-700 font-bold flex items-center gap-0.5 animate-pulse bg-rose-100 px-1 rounded">
                             <ShieldAlert size={10} /> SCOPERTA!
                           </span>
                         )}
@@ -777,8 +818,8 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
               {/* Sub-row: Dettaglio Copertura Reparti del Giorno (visibile quando lo switch è su 'coverage' o come riga di riepilogo) */}
               {displayMode === 'coverage' && (
                 <tr className="bg-neutral-100/90 border-b border-nicora-sage-border text-[10px]">
-                  <th className="py-2.5 px-3 sticky left-0 bg-neutral-100 font-extrabold text-neutral-700 border-r border-nicora-sage-border">
-                    <span className="block text-xs font-black">Copertura Reparti</span>
+                  <th className="py-2.5 px-3 sticky left-0 bg-neutral-100 font-bold text-neutral-700 border-r border-nicora-sage-border">
+                    <span className="block text-xs font-bold">Copertura Reparti</span>
                     <span className="text-[9px] text-neutral-500 font-normal">Chi presidia ciascun reparto</span>
                   </th>
                   {weekDays.map((day, idx) => {
@@ -795,7 +836,7 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
                             return (
                               <div
                                 key={dept}
-                                className={`p-1.5 rounded-xl text-[10px] leading-tight flex flex-col border shadow-xs ${
+                                className={`p-1.5 rounded-xl text-[10px] leading-tight flex flex-col border shadow-sm ${
                                   isCovered
                                     ? 'bg-white border-neutral-200 text-neutral-800'
                                     : shouldSkip
@@ -803,10 +844,10 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
                                     : 'bg-rose-100 border-rose-300 text-rose-900 font-bold'
                                 }`}
                               >
-                                <div className="flex justify-between items-center font-black text-nicora-title">
+                                <div className="flex justify-between items-center font-bold text-nicora-title">
                                   <span>{deptShort}</span>
-                                  <span className={isCovered ? 'text-nicora-teal font-extrabold' : shouldSkip ? 'text-neutral-400 font-medium' : 'text-rose-600'}>
-                                    {isCovered ? `(${staffList.length})` : shouldSkip ? '-' : '⚠️ Vuoto'}
+                                  <span className={isCovered ? 'text-nicora-teal font-bold' : shouldSkip ? 'text-neutral-400 font-medium' : 'text-rose-600'}>
+                                    {isCovered ? `(${staffList.length})` : shouldSkip ? '-' : 'Vuoto'}
                                   </span>
                                 </div>
                                 {isCovered ? (
@@ -818,7 +859,7 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
                                     ))}
                                   </div>
                                 ) : (
-                                  <div className={`text-[8.5px] font-extrabold uppercase mt-0.5 ${shouldSkip ? 'text-neutral-400 font-normal' : 'text-rose-700'}`}>
+                                  <div className={`text-[8.5px] font-bold uppercase mt-0.5 ${shouldSkip ? 'text-neutral-400 font-normal' : 'text-rose-700'}`}>
                                     {shouldSkip ? 'Non pianificato' : 'Nessun Presidio'}
                                   </div>
                                 )}
@@ -866,7 +907,7 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
                           return (
                             <div className="flex flex-col items-end gap-0.5">
                               <span
-                                className={`text-[10px] font-black px-1.5 py-0.5 rounded ${
+                                className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
                                   weeklyHours.isContractFulfilled
                                     ? 'bg-emerald-100 text-emerald-800'
                                     : weeklyHours.deltaHours < 0
@@ -917,8 +958,8 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
                               day.isToday ? 'bg-nicora-orange-light/10' : ''
                             }`}
                           >
-                            <div className="py-1 px-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-extrabold flex flex-col items-center justify-center gap-0.5 shadow-xs">
-                              <span>🔄 Trasferta</span>
+                            <div className="py-1 px-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-bold flex flex-col items-center justify-center gap-0.5 shadow-sm">
+                              <span>Trasferta</span>
                               <span className="text-[9px] text-amber-800 font-bold">In turno a {otherLocationName}</span>
                             </div>
                           </td>
@@ -956,36 +997,20 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
                               </span>
                             </div>
                           ) : isFerie ? (
-                            <div className="py-1 px-1 rounded-lg bg-purple-100 text-purple-700 text-[10px] font-bold">
-                              🌴 Ferie
+                            <div className={`py-1 px-1 rounded-lg text-[10px] font-bold inline-flex items-center justify-center gap-1 w-full ${SHIFT_STATUS_THEME.ferie.pill}`}>
+                              <Palmtree size={10} />
+                              <span>Ferie</span>
                             </div>
                           ) : isMalattia ? (
-                            <div className="py-1 px-1 rounded-lg bg-rose-100 text-rose-800 text-[10px] font-bold">
-                              🏥 Malat.
+                            <div className={`py-1 px-1 rounded-lg text-[10px] font-bold inline-flex items-center justify-center gap-1 w-full ${SHIFT_STATUS_THEME.malattia.pill}`}>
+                              <Stethoscope size={10} />
+                              <span>Malat.</span>
                             </div>
                           ) : (
                             <div
-                              className={`p-1 rounded-lg border text-center transition-colors relative group ${
-                                isTargetDeptMatch ? 'ring-2 ring-nicora-teal/70 shadow-xs' : ''
-                              } ${
-                                isCassa
-                                  ? 'bg-rose-50 border-rose-200 text-rose-900 font-extrabold'
-                                  : effectiveShiftDept === 'Fioreria'
-                                  ? 'bg-fuchsia-50 border-fuchsia-200 text-fuchsia-900 font-bold'
-                                  : effectiveShiftDept === 'Decor'
-                                  ? 'bg-amber-50 border-amber-200 text-amber-900 font-bold'
-                                  : effectiveShiftDept === 'Serra Calda'
-                                  ? 'bg-orange-50 border-orange-200 text-orange-900 font-bold'
-                                  : effectiveShiftDept === 'Serra Fredda'
-                                  ? 'bg-emerald-50 border-emerald-200 text-emerald-900 font-bold'
-                                  : effectiveShiftDept === 'Area Tecnica'
-                                  ? 'bg-slate-50 border-slate-200 text-slate-900 font-bold'
-                                  : effectiveShiftDept === 'Emporio'
-                                  ? 'bg-indigo-50 border-indigo-200 text-indigo-900 font-bold'
-                                  : effectiveShiftDept === 'Natale'
-                                  ? 'bg-red-50 border-red-200 text-red-900 font-bold'
-                                  : 'bg-sky-50 border-sky-200 text-sky-900 font-bold'
-                              }`}
+                              className={`p-1 rounded-lg border text-center transition-colors relative group font-bold ${
+                                isTargetDeptMatch ? 'ring-2 ring-nicora-teal/70 shadow-sm' : ''
+                              } ${getDepartmentCellClass(isCassa ? 'Cassa' : effectiveShiftDept)}`}
                             >
                               <div className="text-[10px] truncate leading-tight flex items-center justify-between gap-0.5">
                                 <span className="truncate">{effectiveShiftDept}</span>
@@ -993,7 +1018,7 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
                                   const score = shift.assignedSkillScore ?? emp.skills?.[effectiveShiftDept || emp.role] ?? 1;
                                   return (
                                     <span
-                                      className={`text-[8px] font-black px-1 rounded-full shadow-2xs leading-none flex-shrink-0 ${
+                                      className={`text-[8px] font-bold px-1 rounded-full shadow-subtle leading-none flex-shrink-0 ${
                                         score >= 9
                                           ? 'bg-emerald-700 text-white'
                                           : score >= 7
@@ -1030,12 +1055,12 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
             )}
 
             {/* Table Footer: Riga Copertura Presidio Reparti */}
-            <tfoot className="bg-neutral-50/95 border-t-2 border-neutral-300 font-extrabold text-[11px]">
+            <tfoot className="bg-neutral-50/95 border-t-2 border-neutral-300 font-bold text-[11px]">
               <tr>
                 <td className="py-2.5 px-3.5 sticky left-0 bg-neutral-100/95 z-10 border-r border-nicora-border text-neutral-800">
                   <div className="flex items-center gap-1.5">
                     <ShieldCheck size={14} className="text-nicora-teal" />
-                    <span className="font-black text-xs text-nicora-title">
+                    <span className="font-bold text-xs text-nicora-title">
                       {selectedDeptFilter === 'all'
                         ? (location.id === 'gazzada' ? 'Presidio Gazzada (5 Rep.)' : 'Presidio Varese')
                         : `Presidio ${selectedDeptFilter}`}
@@ -1064,7 +1089,7 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
                       >
                         {isDeptCovered ? (
                           <div className="space-y-0.5">
-                            <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md block text-emerald-800 bg-emerald-100">
+                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md block text-emerald-800 bg-emerald-100">
                               ✓ {deptStaff.length} {deptStaff.length === 1 ? 'presidio' : 'presidi'}
                             </span>
                             <div className="text-[9px] text-neutral-700 font-bold leading-tight truncate" title={deptStaff.map((s) => s.name).join(', ')}>
@@ -1077,8 +1102,8 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
                           </span>
                         ) : (
                           <div className="p-1 rounded-lg bg-rose-100 border border-rose-300 text-rose-800">
-                            <span className="text-[9px] font-black block leading-tight">
-                              ⚠️ Scoperto
+                            <span className="text-[9px] font-bold block leading-tight">
+                              Scoperto
                             </span>
                             <span className="text-[8px] font-bold text-rose-700 block truncate">
                               0 {selectedDeptFilter}
@@ -1098,7 +1123,7 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
                     >
                       {isOk ? (
                         <div className="space-y-0.5">
-                          <span className={`text-[10px] font-black px-1.5 py-0.2 rounded-md block ${shouldSkip ? 'text-neutral-500 bg-neutral-100' : 'text-emerald-800 bg-emerald-100'}`}>
+                          <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md block ${shouldSkip ? 'text-neutral-500 bg-neutral-100' : 'text-emerald-800 bg-emerald-100'}`}>
                             {shouldSkip ? (dayStats[idx]?.isPastDay ? 'Giorno passato' : 'Non pianificato') : `✓ ${activeLocationDepts.length}/${activeLocationDepts.length} Coperti`}
                           </span>
                           {location.id === 'gazzada' ? (
@@ -1116,15 +1141,15 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
                             </>
                           )}
                           {isManagerMode && cov.averageSkillScore !== undefined && cov.averageSkillScore > 0 && (
-                            <div className="text-[8px] font-extrabold text-emerald-900 bg-emerald-50 rounded px-1 py-0.2 mt-0.5 inline-block">
+                            <div className="text-[8px] font-bold text-emerald-900 bg-emerald-50 rounded px-1 py-0.5 mt-0.5 inline-block">
                               Comp: {cov.averageSkillScore}/10
                             </div>
                           )}
                         </div>
                       ) : (
                         <div className="p-1 rounded-lg bg-rose-100 border border-rose-300 text-rose-800">
-                          <span className="text-[9px] font-black block leading-tight">
-                            ⚠️ Scoperti:
+                          <span className="text-[9px] font-bold block leading-tight">
+                            Scoperti:
                           </span>
                           <span
                             className="text-[8px] font-bold text-rose-700 block truncate"
@@ -1143,6 +1168,7 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
           </table>
         </div>
       </div>
+          )}
         </div>
       )}
 

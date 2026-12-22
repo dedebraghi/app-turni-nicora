@@ -5,6 +5,7 @@ import { TodayPresenceDesktop } from './TodayPresenceDesktop';
 
 interface TodayPresenceProps {
   currentDate: string;
+  currentEmployee?: Employee;
   currentEmployeeId: string;
   employees: Employee[];
   shifts: Shift[];
@@ -16,6 +17,7 @@ interface TodayPresenceProps {
   onSaveEmployee?: (emp: Employee) => void;
   onRefreshShifts?: () => Promise<void> | void;
   onOpenTutorial?: () => void;
+  onOpenPlanner?: () => void;
 }
 
 export const TodayPresence: React.FC<TodayPresenceProps> = (props) => {

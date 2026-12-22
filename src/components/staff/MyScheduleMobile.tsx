@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Employee, LocationId, Shift } from '../../domain/types';
 import { formatLocalDate, getSundayOfWeek, getWeekDays } from '../../engine/schedulerEngine';
 import { MobileHeader } from '../layout/MobileHeader';
-import { ChevronLeft, ChevronRight, Clock, Coffee, Calendar, KeyRound, RefreshCw } from 'lucide-react';
+import { getDepartmentPillClass, SHIFT_STATUS_THEME } from '../../domain/departmentTheme';
+import { ChevronLeft, ChevronRight, Clock, Coffee, Calendar, KeyRound, Palmtree, RefreshCw, Stethoscope } from 'lucide-react';
 
 interface MyScheduleMobileProps {
   currentEmployee: Employee;
@@ -70,22 +71,11 @@ export const MyScheduleMobile: React.FC<MyScheduleMobileProps> = ({
     (item) => item.shift?.type === 'ferie' || item.shift?.type === 'malattia'
   );
 
-  const getDeptBadgeClass = (dept?: string) => {
-    switch (dept) {
-      case 'Cassa': return 'bg-rose-600 text-white';
-      case 'Fioreria': return 'bg-pink-100 text-pink-800';
-      case 'Decor': return 'bg-purple-100 text-purple-800';
-      case 'Serra Calda': return 'bg-emerald-100 text-emerald-800';
-      case 'Serra Fredda': return 'bg-sky-100 text-sky-800';
-      default: return 'bg-neutral-100 text-neutral-700';
-    }
-  };
-
   return (
-    <div className="min-h-screen bg-[#f2fcf7] text-[#151d1b] flex flex-col font-sans">
+    <div className="min-h-screen bg-nicora-bg text-nicora-text flex flex-col font-sans">
       
       {/* ========================================================
-          1. HEADER NATIVO STITCH MOBILE CONDIVISO (con PIN e Logout)
+          1. HEADER MOBILE UNIFICATO DARK BOTANICAL
           ======================================================== */}
       <MobileHeader
         title="I Miei Turni"
@@ -103,11 +93,11 @@ export const MyScheduleMobile: React.FC<MyScheduleMobileProps> = ({
       {/* ========================================================
           2. CORPO PRINCIPALE MOBILE
           ======================================================== */}
-      <div className="pt-[calc(6.25rem+env(safe-area-inset-top,0px))] px-4 pb-24 space-y-4">
+      <div className="pt-[calc(4.25rem+env(safe-area-inset-top,0px))] px-4 pb-[calc(6.75rem+env(safe-area-inset-bottom,0px))] space-y-4">
         
         {/* Banner Promemoria PIN Predefinito */}
         {!currentEmployee.hasCustomPin && (!currentEmployee.password || currentEmployee.password === '1234') && !currentEmployee.isOwner && (
-          <div className="bg-amber-50/95 border border-amber-200/90 rounded-2xl p-3 flex items-start gap-2.5 text-xs text-amber-900 shadow-xs animate-in fade-in">
+          <div className="bg-amber-50/95 border border-amber-200/90 rounded-2xl p-3 flex items-start gap-2.5 text-xs text-amber-900 shadow-sm animate-in fade-in">
             <div className="w-7 h-7 rounded-xl bg-amber-500/15 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
               <KeyRound size={15} />
             </div>
@@ -125,7 +115,7 @@ export const MyScheduleMobile: React.FC<MyScheduleMobileProps> = ({
           <div className="relative z-10 flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-2xl bg-[#fd651e] text-white font-serif font-bold text-base flex items-center justify-center shadow-xs">
+                <div className="w-11 h-11 rounded-2xl bg-nicora-orange text-white font-serif font-bold text-base flex items-center justify-center shadow-sm">
                   {currentEmployee.avatar || currentEmployee.name.slice(0, 2).toUpperCase()}
                 </div>
                 <div>
@@ -133,7 +123,7 @@ export const MyScheduleMobile: React.FC<MyScheduleMobileProps> = ({
                     <h1 className="font-serif text-lg text-white font-medium tracking-tight">
                       {currentEmployee.name}
                     </h1>
-                    <span className="px-1.5 py-0.2 rounded bg-[#fd651e] text-white text-[9px] font-bold uppercase">
+                    <span className="px-1.5 py-0.5 rounded bg-nicora-orange text-white text-[9px] font-bold uppercase">
                       ATTIVO
                     </span>
                   </div>
@@ -146,15 +136,15 @@ export const MyScheduleMobile: React.FC<MyScheduleMobileProps> = ({
 
             {/* Metric Pods Grid 3 items on mobile (Turni, Riposi, Assenze) */}
             <div className="grid grid-cols-3 gap-2 pt-2 border-t border-white/15 text-center">
-              <div className="p-2 rounded-xl bg-black/25 backdrop-blur-xs flex flex-col justify-between">
+              <div className="p-2 rounded-xl bg-black/25 backdrop-blur-sm flex flex-col justify-between">
                 <span className="text-[9px] uppercase tracking-wider font-semibold text-emerald-200">TURNI</span>
                 <span className="font-serif text-base font-bold text-white leading-none mt-1">{workedShifts.length}</span>
               </div>
-              <div className="p-2 rounded-xl bg-black/25 backdrop-blur-xs flex flex-col justify-between">
+              <div className="p-2 rounded-xl bg-black/25 backdrop-blur-sm flex flex-col justify-between">
                 <span className="text-[9px] uppercase tracking-wider font-semibold text-emerald-200">RIPOSI</span>
                 <span className="font-serif text-base font-bold text-white leading-none mt-1">{restShifts.length}</span>
               </div>
-              <div className="p-2 rounded-xl bg-black/25 backdrop-blur-xs flex flex-col justify-between">
+              <div className="p-2 rounded-xl bg-black/25 backdrop-blur-sm flex flex-col justify-between">
                 <span className="text-[9px] uppercase tracking-wider font-semibold text-emerald-200">ASSENZE</span>
                 <span className="font-serif text-base font-bold text-white leading-none mt-1">{leaveShifts.length}</span>
               </div>
@@ -163,7 +153,7 @@ export const MyScheduleMobile: React.FC<MyScheduleMobileProps> = ({
         </div>
 
         {/* Week Navigation Controller */}
-        <nav className="w-full bg-white rounded-2xl p-2.5 shadow-2xs border border-[#e2e8e4] flex items-center justify-between text-xs">
+        <nav className="w-full bg-white rounded-2xl p-2.5 shadow-subtle border border-[#e2e8e4] flex items-center justify-between text-xs">
           <button
             onClick={() => setWeekOffset((p) => p - 1)}
             className="w-8 h-8 rounded-xl flex items-center justify-center text-neutral-600 hover:bg-neutral-100 transition-colors"
@@ -173,12 +163,12 @@ export const MyScheduleMobile: React.FC<MyScheduleMobileProps> = ({
 
           <div className="flex flex-col items-center text-center">
             <div className="flex items-center gap-1.5">
-              <Calendar size={13} className="text-[#a73a00]" />
+              <Calendar size={13} className="text-nicora-orange" />
               <span className="font-serif text-sm text-[#002f32] font-semibold">
                 Dom {weekDays[0].dayNum} — Sab {weekDays[6].dayNum}
               </span>
             </div>
-            <span className="text-[10px] uppercase tracking-wider font-bold text-[#a73a00] mt-0.5">
+            <span className="text-[10px] uppercase tracking-wider font-bold text-nicora-orange mt-0.5">
               {weekOffset === 0 ? 'Settimana In Corso' : weekOffset === 1 ? 'Prossima Settimana' : `Offset: ${weekOffset > 0 ? `+${weekOffset}` : weekOffset} sett.`}
             </span>
           </div>
@@ -201,9 +191,9 @@ export const MyScheduleMobile: React.FC<MyScheduleMobileProps> = ({
             return (
               <div
                 key={day.dateStr}
-                className={`bg-white rounded-xl p-3 border shadow-2xs flex items-center justify-between gap-3 ${
+                className={`bg-white rounded-xl p-3 border shadow-subtle flex items-center justify-between gap-3 ${
                   isToday
-                    ? 'border-[#a73a00] ring-1 ring-[#a73a00]/60 bg-amber-50/20'
+                    ? 'border-nicora-orange ring-1 ring-nicora-orange/60 bg-amber-50/20'
                     : 'border-[#e2e8e4]'
                 }`}
               >
@@ -211,7 +201,7 @@ export const MyScheduleMobile: React.FC<MyScheduleMobileProps> = ({
                   <div
                     className={`w-11 h-11 rounded-xl flex flex-col items-center justify-center flex-shrink-0 ${
                       isToday
-                        ? 'bg-[#a73a00] text-white shadow-xs'
+                        ? 'bg-nicora-orange text-white shadow-sm'
                         : day.isWeekend
                         ? 'bg-amber-100 text-amber-900 border border-amber-200'
                         : 'bg-neutral-100 text-neutral-700'
@@ -227,7 +217,7 @@ export const MyScheduleMobile: React.FC<MyScheduleMobileProps> = ({
                         {day.dayName}
                       </span>
                       {isToday && (
-                        <span className="text-[9px] bg-[#a73a00] text-white font-bold px-1.5 py-0.2 rounded uppercase">
+                        <span className="text-[9px] bg-nicora-orange text-white font-bold px-1.5 py-0.5 rounded uppercase">
                           Oggi
                         </span>
                       )}
@@ -235,7 +225,7 @@ export const MyScheduleMobile: React.FC<MyScheduleMobileProps> = ({
 
                     <div className="mt-0.5 flex items-center gap-1.5 text-xs flex-wrap">
                       {dept && !isOff && (
-                        <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${getDeptBadgeClass(dept)}`}>
+                        <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${getDepartmentPillClass(dept)}`}>
                           {dept}
                         </span>
                       )}
@@ -255,17 +245,17 @@ export const MyScheduleMobile: React.FC<MyScheduleMobileProps> = ({
                         <Coffee size={12} /> Riposo
                       </span>
                     ) : shift.type === 'ferie' ? (
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-purple-700 bg-purple-100 px-2.5 py-1 rounded-lg">
-                        🌴 Ferie
+                      <span className={`inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-lg ${SHIFT_STATUS_THEME.ferie.pill}`}>
+                        <Palmtree size={12} /> Ferie
                       </span>
                     ) : shift.type === 'malattia' ? (
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-rose-700 bg-rose-100 px-2.5 py-1 rounded-lg">
-                        🏥 Malattia
+                      <span className={`inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-lg ${SHIFT_STATUS_THEME.malattia.pill}`}>
+                        <Stethoscope size={12} /> Malattia
                       </span>
                     ) : (
                       <div>
                         <span className="inline-flex items-center gap-1 text-xs font-bold text-[#002f32] bg-neutral-100/90 px-2 py-0.5 rounded-lg">
-                          <Clock size={11} className="text-[#a73a00]" />
+                          <Clock size={11} className="text-nicora-orange" />
                           {shift.startTime || '08:30'}—{shift.endTime || '19:30'}
                         </span>
                         <span className="block text-[9px] text-neutral-400 mt-0.5">

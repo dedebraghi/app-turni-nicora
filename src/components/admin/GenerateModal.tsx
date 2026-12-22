@@ -116,7 +116,7 @@ export const GenerateModal: React.FC<GenerateModalProps> = ({
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4 animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-4 animate-in fade-in duration-150">
       <div className="w-full max-w-lg bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] animate-in zoom-in-95 duration-150">
         
         {/* Header */}
@@ -205,7 +205,7 @@ export const GenerateModal: React.FC<GenerateModalProps> = ({
                   setSelectedMonth(m);
                   setResultStats(null);
                 }}
-                className="bg-white border border-nicora-sage-border rounded-xl px-3 py-1.5 text-xs font-semibold text-neutral-800 shadow-xs cursor-pointer focus:ring-2 focus:ring-nicora-teal focus:outline-none"
+                className="bg-white border border-nicora-sage-border rounded-xl px-3 py-1.5 text-xs font-semibold text-neutral-800 shadow-sm cursor-pointer focus:ring-2 focus:ring-nicora-teal focus:outline-none"
               >
                 {dropdownOptions.map((opt) => (
                   <option key={`${opt.year}-${opt.month}`} value={`${opt.year}-${opt.month}`}>
@@ -231,7 +231,7 @@ export const GenerateModal: React.FC<GenerateModalProps> = ({
                 }}
                 className={`p-3 rounded-2xl border text-left transition-all ${
                   mode === 'standard'
-                    ? 'bg-nicora-orange-light border-nicora-orange text-neutral-900 ring-2 ring-nicora-orange/20 shadow-xs'
+                    ? 'bg-nicora-orange-light border-nicora-orange text-neutral-900 ring-2 ring-nicora-orange/20 shadow-sm'
                     : 'bg-white border-nicora-sage-border text-neutral-600 hover:bg-neutral-50'
                 }`}
               >
@@ -249,7 +249,7 @@ export const GenerateModal: React.FC<GenerateModalProps> = ({
                 }}
                 className={`p-3 rounded-2xl border text-left transition-all ${
                   mode === 'continuato'
-                    ? 'bg-nicora-orange-light border-nicora-orange text-neutral-900 ring-2 ring-nicora-orange/20 shadow-xs'
+                    ? 'bg-nicora-orange-light border-nicora-orange text-neutral-900 ring-2 ring-nicora-orange/20 shadow-sm'
                     : 'bg-white border-nicora-sage-border text-neutral-600 hover:bg-neutral-50'
                 }`}
               >
@@ -272,12 +272,12 @@ export const GenerateModal: React.FC<GenerateModalProps> = ({
             }`}>
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-start gap-2.5">
-                  <span className="text-xl">🎄</span>
+                  <span className="w-7 h-7 rounded-lg bg-red-100 text-red-800 font-bold text-xs flex items-center justify-center">N</span>
                   <div>
                     <div className="font-bold text-xs text-neutral-900 flex items-center gap-1.5">
                       <span>Stagione Autunno / Allestimento Natale</span>
                       {isChristmasSeason && (
-                        <span className="bg-rose-600 text-white text-[10px] font-extrabold px-1.5 py-0.2 rounded-md">
+                        <span className="bg-rose-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md">
                           Attivo
                         </span>
                       )}
@@ -313,12 +313,12 @@ export const GenerateModal: React.FC<GenerateModalProps> = ({
                   <div className="font-bold text-xs text-neutral-900 flex items-center gap-1.5 flex-wrap">
                     <span>Sovrascrivi bozza esistente del mese</span>
                     {existingMonthShiftsCount > 0 && (
-                      <span className="bg-amber-100 text-amber-800 text-[10px] font-bold px-1.5 py-0.2 rounded-md">
+                      <span className="bg-amber-100 text-amber-800 text-[10px] font-bold px-1.5 py-0.5 rounded-md">
                         {existingMonthShiftsCount} turni presenti
                       </span>
                     )}
                     {isCurrentMonthSelected && pastProtectedCount > 0 && (
-                      <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-1.5 py-0.2 rounded-md flex items-center gap-1">
+                      <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-1.5 py-0.5 rounded-md flex items-center gap-1">
                         <ShieldCheck size={11} className="text-emerald-700" />
                         {pastProtectedCount} passati congelati
                       </span>
@@ -372,7 +372,7 @@ export const GenerateModal: React.FC<GenerateModalProps> = ({
                   <CheckCircle2 size={18} className="text-emerald-600" />
                   <span>Bozza di {selectedMonthName} {selectedYear} Generata!</span>
                 </span>
-                <span className="bg-emerald-700 text-white font-bold px-2.5 py-0.5 rounded-full text-[10px] shadow-xs">
+                <span className="bg-emerald-700 text-white font-bold px-2.5 py-0.5 rounded-full text-[10px] shadow-sm">
                   {resultStats.totalShifts} Turni
                 </span>
               </div>
@@ -402,7 +402,7 @@ export const GenerateModal: React.FC<GenerateModalProps> = ({
                 <div>
                   • Stato Copertura Reparti:{' '}
                   {resultStats.allDepartmentsCovered ? (
-                    <strong className="text-emerald-800">✅ 100% Tutti i reparti presidiati per l'intero mese.</strong>
+                    <strong className="text-emerald-800">100% — Tutti i reparti presidiati per l'intero mese.</strong>
                   ) : (
                     <div className="mt-2 p-3 bg-rose-100/80 border border-rose-300/80 rounded-2xl space-y-2">
                       <div className="flex items-start gap-2 text-rose-950 font-bold">
@@ -424,7 +424,7 @@ export const GenerateModal: React.FC<GenerateModalProps> = ({
                               onClose();
                               onJumpToDate(firstDate);
                             }}
-                            className="w-full bg-nicora-orange hover:bg-nicora-orange-hover text-white text-xs font-bold py-2 px-3 rounded-xl shadow-xs flex items-center justify-center gap-2 active:scale-95 transition-all cursor-pointer"
+                            className="w-full bg-nicora-orange hover:bg-nicora-orange-hover text-white text-xs font-bold py-2 px-3 rounded-xl shadow-sm flex items-center justify-center gap-2 active:scale-95 transition-all cursor-pointer"
                           >
                             <UserSearch size={14} />
                             <span>Risolvi Prima Criticità ({formatItalianDate(firstDate)})</span>

@@ -46,7 +46,7 @@ export const ForcePinChangeModal: React.FC<ForcePinChangeModalProps> = ({
       >
         <div className="flex items-center gap-2 text-amber-700">
           <KeyRound size={18} />
-          <h3 className="font-extrabold text-base">Scegli il tuo PIN personale</h3>
+          <h3 className="font-bold text-base">Scegli il tuo PIN personale</h3>
         </div>
         <p className="text-neutral-600 leading-relaxed">
           Ciao {employeeName}, il tuo PIN è stato reimpostato dalla Direzione a un codice provvisorio.

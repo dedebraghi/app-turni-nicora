@@ -33,7 +33,7 @@ export const ResponsiveNav: React.FC<ResponsiveNavProps> = ({
           {
             id: 'my-shifts' as ActiveTab,
             label: 'I Miei Turni',
-            mobileLabel: 'I Miei Turni',
+            mobileLabel: 'Turni',
             icon: CalendarDays,
           },
         ]
@@ -78,20 +78,21 @@ export const ResponsiveNav: React.FC<ResponsiveNavProps> = ({
             return (
               <button
                 key={tab.id}
+                type="button"
                 onClick={() => onChangeTab(tab.id)}
-                className={`relative flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-all ${
+                className={`relative flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer ${
                   isActive
-                    ? 'bg-nicora-teal text-white shadow-xs'
+                    ? 'bg-nicora-teal-dark text-white shadow-sm'
                     : 'text-nicora-muted hover:text-nicora-title hover:bg-nicora-sage-light'
                 }`}
               >
-                <Icon size={15} className={isActive ? 'text-amber-300' : 'text-nicora-muted'} />
+                <Icon size={15} className={isActive ? 'text-nicora-orange-light' : 'text-nicora-muted'} />
                 <span>{tab.label}</span>
 
                 {Boolean(tab.badge && tab.badge > 0) && (
                   <span
-                    className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full leading-none ml-1 ${
-                      isActive ? 'bg-nicora-orange text-white' : 'bg-rose-500 text-white'
+                    className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full leading-none ml-1 ${
+                      isActive ? 'bg-nicora-orange text-white' : 'bg-rose-600 text-white'
                     }`}
                   >
                     {tab.badge}
@@ -103,41 +104,53 @@ export const ResponsiveNav: React.FC<ResponsiveNavProps> = ({
         </div>
       </nav>
 
-      {/* --- MOBILE FIXED BOTTOM BAR --- */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-nicora-card/95 backdrop-blur-md border-t border-nicora-sage-border shadow-modal pb-safe">
-        <div className="grid grid-flow-col auto-cols-fr items-center justify-around h-15 max-w-lg mx-auto px-1 py-1">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const isActive =
-              tab.id === 'personnel'
-                ? activeTab === 'personnel' || activeTab === 'skills' || activeTab === 'staff'
-                : activeTab === tab.id;
+      {/* --- MOBILE FLOATING BOTTOM DOCK (iPhone-first + Android) --- */}
+      <nav
+        aria-label="Navigazione principale"
+        className="md:hidden fixed bottom-[calc(env(safe-area-inset-bottom,0px)+12px)] left-4 right-4 z-40 pointer-events-none flex justify-center"
+      >
+        <div className="pointer-events-auto w-full max-w-[396px] h-16 rounded-full bg-nicora-teal-dark/95 backdrop-blur-xl border border-white/15 shadow-dock px-1.5 flex items-center">
+          <div className="grid grid-flow-col auto-cols-fr items-center w-full gap-1">
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              const isActive =
+                tab.id === 'personnel'
+                  ? activeTab === 'personnel' || activeTab === 'skills' || activeTab === 'staff'
+                  : activeTab === tab.id;
 
-            return (
-              <button
-                key={tab.id}
-                onClick={() => onChangeTab(tab.id)}
-                className={`flex flex-col items-center justify-center relative py-1 transition-all touch-manipulation ${
-                  isActive ? 'text-nicora-orange font-bold' : 'text-nicora-muted hover:text-nicora-text'
-                }`}
-              >
-                <div className="relative">
-                  <Icon size={19} className={isActive ? 'stroke-[2.5]' : 'stroke-[1.8]'} />
-                  {Boolean(tab.badge && tab.badge > 0) && (
-                    <span className="absolute -top-1 -right-2.5 bg-rose-500 text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center border-2 border-white animate-pulse">
-                      {tab.badge}
-                    </span>
-                  )}
-                </div>
-                <span className="text-[10px] tracking-tight leading-tight mt-0.5">
-                  {tab.mobileLabel}
-                </span>
-                {isActive && (
-                  <span className="w-1.5 h-1.5 bg-nicora-orange rounded-full absolute bottom-0 shadow-xs" />
-                )}
-              </button>
-            );
-          })}
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => onChangeTab(tab.id)}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`relative min-h-[48px] h-12 rounded-full flex flex-col items-center justify-center gap-0.5 px-1 transition-all duration-150 active:scale-95 touch-manipulation cursor-pointer ${
+                    isActive
+                      ? 'bg-nicora-orange text-white shadow-sm'
+                      : 'text-white/70 hover:text-white'
+                  }`}
+                >
+                  <div className="relative flex items-center justify-center">
+                    <Icon size={19} strokeWidth={isActive ? 2.3 : 1.8} />
+                    {Boolean(tab.badge && tab.badge > 0) && (
+                      <span
+                        className={`absolute -top-1.5 -right-2.5 text-[9px] font-bold min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center border ${
+                          isActive
+                            ? 'bg-white text-nicora-orange border-nicora-orange'
+                            : 'bg-rose-500 text-white border-nicora-teal-dark'
+                        }`}
+                      >
+                        {tab.badge}
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-[11px] font-semibold tracking-tight leading-none truncate max-w-full">
+                    {tab.mobileLabel}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </nav>
     </>

@@ -233,7 +233,7 @@ export const App: React.FC = () => {
             const isApproved = newRequest.status === 'approved';
             setToast({
               id: `toast-req-${Date.now()}`,
-              title: isApproved ? 'Richiesta Approvata! 🎉' : 'Richiesta Rifiutata',
+              title: isApproved ? 'Richiesta approvata' : 'Richiesta rifiutata',
               message: `La tua richiesta per il ${newRequest.shiftDate} è stata ${
                 isApproved ? 'confermata' : 'rifiutata'
               } dalla Direzione.`,
@@ -436,7 +436,7 @@ export const App: React.FC = () => {
 
     setToast({
       id: `toast-gen-${Date.now()}`,
-      title: 'Bozza Cloud Salvata 📝',
+      title: 'Bozza cloud salvata',
       message: msg,
       type: 'info',
     });
@@ -476,7 +476,7 @@ export const App: React.FC = () => {
     setShifts((prev) => [...prev]);
     setToast({
       id: `toast-pub-${Date.now()}`,
-      title: 'Turni Pubblicati! 🚀',
+      title: 'Turni pubblicati',
       message: `I turni di ${monthPrefix} sono stati pubblicati e sono ora visibili a tutto lo staff su tutti i dispositivi.`,
       type: 'success',
     });
@@ -496,7 +496,7 @@ export const App: React.FC = () => {
       syncPublishedMonthsFromCloud(cloudPubMonths);
       setToast({
         id: `toast-ref-${Date.now()}`,
-        title: 'Turni Aggiornati ✨',
+        title: 'Turni aggiornati',
         message: 'I tuoi orari sono stati sincronizzati direttamente dal server.',
         type: 'success',
       });
@@ -770,7 +770,7 @@ export const App: React.FC = () => {
     }
     setToast({
       id: `toast-reset-ok-${Date.now()}`,
-      title: 'PIN Reimpostato a 1234 🔑',
+      title: 'PIN reimpostato a 1234',
       message: `Il PIN di ${emp?.name || 'collaboratore'} è stato riportato a 1234. Al prossimo accesso dovrà sceglierne uno nuovo.`,
       type: 'info',
     });
@@ -874,7 +874,7 @@ export const App: React.FC = () => {
     if (status === 'pending' && targetReq && targetReq.type === 'swap' && targetReq.status === 'pending_colleague') {
       setToast({
         id: `toast-swap-accepted-${Date.now()}`,
-        title: 'Scambio Accettato tra Colleghi! 🤝',
+        title: 'Scambio accettato tra colleghi',
         message: 'La richiesta è stata inoltrata al responsabile per la conferma definitiva.',
         type: 'success',
       });
@@ -934,7 +934,7 @@ export const App: React.FC = () => {
           if (remainingInDept.length === 0) {
             setToast({
               id: `toast-uncovered-${Date.now()}`,
-              title: `⚠️ Reparto ${priorDept} Scoperto!`,
+              title: `Reparto ${priorDept} scoperto`,
               message: `L'assenza per il ${targetReq.shiftDate} ha lasciato ${priorDept} privo di personale. Assegna un sostituto rapido.`,
               type: 'warning',
             });
@@ -1091,7 +1091,7 @@ export const App: React.FC = () => {
 
       setToast({
         id: `toast-swap-done-${Date.now()}`,
-        title: 'Turni Scambiati con Successo! 🎉',
+        title: 'Turni scambiati',
         message:
           reqDate === targetDate
             ? `I turni del ${reqDate} tra ${reqEmp?.name || 'richiedente'} e ${targetEmp?.name || 'collega'} sono stati invertiti.`
@@ -1210,7 +1210,7 @@ export const App: React.FC = () => {
               );
               setToast({
                 id: `toast-pin-ok-${Date.now()}`,
-                title: 'PIN Personale Impostato 🔒',
+                title: 'PIN personale impostato',
                 message: 'Il tuo nuovo PIN personale è stato salvato in sicurezza.',
                 type: 'success',
               });
@@ -1246,6 +1246,7 @@ export const App: React.FC = () => {
         {activeTab === 'today' && (
           <TodayPresence
             currentDate={todayStr}
+            currentEmployee={currentEmployee}
             currentEmployeeId={currentEmployee.id}
             employees={employees}
             shifts={visibleShifts}
@@ -1257,6 +1258,7 @@ export const App: React.FC = () => {
             onSaveEmployee={handleSaveEmployee}
             onRefreshShifts={handleRefreshShifts}
             onOpenTutorial={() => setIsTutorialManualOpen(true)}
+            onOpenPlanner={() => setActiveTab('planner')}
           />
         )}
 

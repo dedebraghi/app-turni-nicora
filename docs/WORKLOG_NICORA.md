@@ -44,15 +44,16 @@ Attività di hardening sicurezza, manutenzione evolutiva, bugfix e rifinitura UX
 | :--- | :---: | :--- | :--- | :---: | :---: |
 | **16/10/2026** | **1.0h** | **Security Audit v1, Blindatura RLS & Rate Limiting** | Audit SAST/Commercial Code Auditor. Rimozione `.env` dal repo, rate limiting anti brute-force 5 tentativi, security headers HTTP (`vercel.json`), prima migration RLS/RPC `SECURITY DEFINER`, fix npm audit (185 test). | *Incluso (20 €)* | ✅ Completato |
 | **22/12/2026** | **1.0h** | **Security Hardening v2, Audit PC↔Mobile & Bugfix Sync Cloud** | Rimozione definitiva backdoor Master Key da frontend e SQL; hashing bcrypt (`pgcrypto`) dei PIN/password; isolamento RLS GDPR Art. 9 (revoca `SELECT USING (true)` su `employees`, `shifts`, `shift_requests` + RPC autenticate `authenticate_employee`, `get_authenticated_*`, `create_shift_request_secure`, `logout_session`); chiusura bypass autorizzazione in `update_shift_request_secure`; fix Stored XSS nelle stampe (`escapeHtml` + rimozione `unsafe-inline` da CSP) e CSV formula injection; fix sync cloud competenze/ore in `App.tsx`, allineamento validazione PIN a 4 cifre, pulsante Refresh su tutte le viste mobile e indirizzo ufficiale Varese (`Via Carnia 133`). Verifica Node2Shell (CVE-2026-111497). Suite estesa a 197 test. | *Incluso (20 €)* | ✅ Completato |
+| **22/12/2026** | **1.0h** | **Restyling UI Apple-First Dark Botanical & Allineamento PC↔Mobile** | Unificazione identità visiva mobile/desktop su Dark Botanical (`#002f32`) con header mobile a 1 riga compatta (56px + safe-area iOS), floating bottom dock centrata dark glass con pillola attiva terracotta (`#ea580c`) e status bar PWA coerente. Creazione sistema token unico `departmentTheme.ts` a pillole botaniche soft (eliminati viola, fucsia fluo, indigo e arancioni incoerenti). Correzione 249 classi Tailwind v4 non valide in v3.4, pesi font faux-bold e sostituzione emoji UI con icone Lucide. Aggiunta Hero Riepilogo Direzione su *Oggi* per il Titolare, empty state pulito sul *Tabellone* per mesi senza turni, card *Personale* semplificate con menu compatto `···` stile iOS e schermata Login con stato stagione/festivi dinamico. | *Incluso (20 €)* | ✅ Completato |
 
 ---
 
 ## 📈 Riepilogo Economico & Differenziale Ore
 
 - **Ore Sviluppo Concordate & Fatturate a Saldo**: **40.5 ore** × 20,00 €/h = **810,00 €** *(periodo 18/09 – 07/10/2026)*
-- **Ore Extra Hardening / Supporto / Miglioramenti (Differenziale)**: **+2.0 ore** *(valore commerciale 40,00 € → **0,00 €**, incluse nei 6 mesi di assistenza fino al 30 Aprile 2027)*
-- **Totale Ore Complessive Investite sul Progetto**: **42.5 ore**
-- **Stato**: ✅ Sviluppo completo, Hardening Sicurezza v2 (bcrypt, GDPR RLS, CSP strict, anti-XSS), Sync Cloud competenze/ore, Suite 197 Test & Build validata.
+- **Ore Extra Hardening / Supporto / Miglioramenti (Differenziale)**: **+3.0 ore** *(valore commerciale 60,00 € → **0,00 €**, incluse nei 6 mesi di assistenza fino al 30 Aprile 2027)*
+- **Totale Ore Complessive Investite sul Progetto**: **43.5 ore**
+- **Stato**: ✅ Sviluppo completo, Hardening Sicurezza v2 (bcrypt, GDPR RLS, CSP strict, anti-XSS), Restyling Apple-first Dark Botanical & Allineamento PC↔Mobile, Suite 197 Test & Build validata.
 
 *(Il presente file viene aggiornato al termine di ciascun task operativo).*
 

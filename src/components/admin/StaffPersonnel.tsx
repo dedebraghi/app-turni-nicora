@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Department, Employee, LocationId, Shift, SkillScores } from '../../domain/types';
 import { ALL_DEPARTMENTS, DEPARTMENT_COLORS, computePrimaryRole, getLocationDepartments } from '../../domain/rules';
+import { getDepartmentPillClass } from '../../domain/departmentTheme';
 import { LOCATIONS } from '../../domain/mockData';
 import { MobileHeader } from '../layout/MobileHeader';
 import {
@@ -25,6 +26,7 @@ import {
   Lock,
   Mail,
   MapPin,
+  MoreHorizontal,
   Phone,
   Printer,
   RefreshCw,
@@ -80,6 +82,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
   const [employeeToDelete, setEmployeeToDelete] = useState<Employee | null>(null);
   const [employeeToResetPin, setEmployeeToResetPin] = useState<Employee | null>(null);
+  const [openActionMenuId, setOpenActionMenuId] = useState<string | null>(null);
   const [isNewModalOpen, setIsNewModalOpen] = useState(false);
 
   const hasCustomPinSet = (emp: Employee) =>
@@ -360,7 +363,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
   };
 
   const getScoreBadgeClass = (score: number) => {
-    if (score >= 8) return 'bg-emerald-100 text-emerald-800 border-emerald-300 font-black';
+    if (score >= 8) return 'bg-emerald-100 text-emerald-800 border-emerald-300 font-bold';
     if (score >= 5) return 'bg-amber-100 text-amber-800 border-amber-300 font-bold';
     return 'bg-neutral-100 text-neutral-600 border-neutral-200 font-medium';
   };
@@ -392,11 +395,11 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
         />
       </div>
 
-      <div className="pt-[calc(6.25rem+env(safe-area-inset-top,0px))] md:pt-0 px-3.5 md:px-0 pb-24 md:pb-16 max-w-[1280px] w-full mx-auto space-y-5">
+      <div className="pt-[calc(4.25rem+env(safe-area-inset-top,0px))] md:pt-0 px-3.5 md:px-0 pb-[calc(6.75rem+env(safe-area-inset-bottom,0px))] md:pb-16 max-w-[1280px] w-full mx-auto space-y-5">
         {/* Intestazione Mobile Contestuale */}
         <div className="flex md:hidden items-center justify-between gap-2 pt-1">
           <div className="flex flex-col">
-            <span className="text-[10px] font-bold text-[#a73a00] uppercase tracking-widest">
+            <span className="text-[10px] font-bold text-nicora-orange uppercase tracking-widest">
               {locationInfo?.shortName ||
                 (activeLocation === 'gazzada' ? 'Gazzada Schianno' : 'Varese')}
             </span>
@@ -409,7 +412,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
             {hasUnsavedChanges && activeSubView === 'staff' && (
               <button
                 onClick={handleSaveAllQuickChanges}
-                className="bg-nicora-orange hover:bg-nicora-orange-hover text-white font-extrabold text-xs px-3 py-2 rounded-xl shadow-xs flex items-center gap-1 active:scale-95 transition-all"
+                className="bg-nicora-orange hover:bg-nicora-orange-hover text-white font-bold text-xs px-3 py-2 rounded-xl shadow-sm flex items-center gap-1 active:scale-95 transition-all"
               >
                 <Check size={14} />
                 <span>Salva</span>
@@ -417,7 +420,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
             )}
             <button
               onClick={openCreateModal}
-              className="bg-[#002f32] hover:bg-black text-white font-bold text-xs px-3 py-2 rounded-xl shadow-xs flex items-center gap-1.5 active:scale-95 transition-all"
+              className="bg-[#002f32] hover:bg-black text-white font-bold text-xs px-3 py-2 rounded-xl shadow-sm flex items-center gap-1.5 active:scale-95 transition-all"
             >
               <UserPlus size={14} />
               <span>Nuovo</span>
@@ -432,7 +435,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
               <span className="px-3.5 py-1 rounded-full bg-nicora-orange-light text-nicora-orange font-bold text-xs uppercase tracking-wider border border-nicora-orange-border">
                 {locationInfo?.name || 'Nicora Garden'}
               </span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 font-semibold text-xs border border-emerald-200 shadow-2xs">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 font-semibold text-xs border border-emerald-200 shadow-subtle">
                 <Users size={14} className="text-emerald-600" />
                 <span>{activeEmployees.length} Collaboratori Attivi</span>
               </span>
@@ -454,7 +457,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
             {hasUnsavedChanges && activeSubView === 'staff' && (
               <button
                 onClick={handleSaveAllQuickChanges}
-                className="bg-nicora-orange hover:bg-nicora-orange-hover text-white font-extrabold text-xs px-4 py-2.5 rounded-xl shadow-sm flex items-center gap-1.5 active:scale-95 transition-all min-h-[42px]"
+                className="bg-nicora-orange hover:bg-nicora-orange-hover text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-sm flex items-center gap-1.5 active:scale-95 transition-all min-h-[42px]"
               >
                 <Check size={16} />
                 <span>Salva Modifiche</span>
@@ -463,7 +466,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
 
             <button
               onClick={openCreateModal}
-              className="bg-nicora-teal hover:bg-nicora-teal-hover text-white font-extrabold text-xs px-4 py-2.5 rounded-xl shadow-xs flex items-center gap-1.5 active:scale-95 transition-all min-h-[42px]"
+              className="bg-nicora-teal hover:bg-nicora-teal-hover text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-sm flex items-center gap-1.5 active:scale-95 transition-all min-h-[42px]"
             >
               <UserPlus size={16} />
               <span>Nuovo Collaboratore</span>
@@ -477,7 +480,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
             onClick={() => setActiveSubView('staff')}
             className={`flex-1 sm:flex-initial py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all ${
               activeSubView === 'staff'
-                ? 'bg-nicora-teal text-white shadow-xs'
+                ? 'bg-nicora-teal text-white shadow-sm'
                 : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
             }`}
           >
@@ -489,7 +492,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
             onClick={() => setActiveSubView('monthly-report')}
             className={`flex-1 sm:flex-initial py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all ${
               activeSubView === 'monthly-report'
-                ? 'bg-nicora-teal text-white shadow-xs'
+                ? 'bg-nicora-teal text-white shadow-sm'
                 : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
             }`}
           >
@@ -507,7 +510,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                   onClick={() => setTabFilter('active')}
                   className={`flex-1 md:flex-initial py-1.5 px-3.5 rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 transition-all ${
                     tabFilter === 'active'
-                      ? 'bg-white text-nicora-teal shadow-xs'
+                      ? 'bg-white text-nicora-teal shadow-sm'
                       : 'text-neutral-500 hover:text-neutral-800'
                   }`}
                 >
@@ -518,7 +521,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                   onClick={() => setTabFilter('archived')}
                   className={`flex-1 md:flex-initial py-1.5 px-3.5 rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 transition-all ${
                     tabFilter === 'archived'
-                      ? 'bg-white text-neutral-900 shadow-xs'
+                      ? 'bg-white text-neutral-900 shadow-sm'
                       : 'text-neutral-500 hover:text-neutral-800'
                   }`}
                 >
@@ -583,16 +586,16 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                     {/* Riga 1: Dati Anagrafici, Contatti e Azioni Anagrafica/Archiviazione */}
                     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-neutral-100">
                       <div className="flex items-start sm:items-center gap-3">
-                        <span className="w-11 h-11 rounded-2xl bg-nicora-teal-light text-nicora-teal font-black text-xs flex items-center justify-center border border-nicora-teal-border/40 flex-shrink-0">
+                        <span className="w-11 h-11 rounded-2xl bg-nicora-teal-light text-nicora-teal font-bold text-xs flex items-center justify-center border border-nicora-teal-border/40 flex-shrink-0">
                           {emp.avatar}
                         </span>
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <h4 className="font-extrabold text-sm sm:text-base text-nicora-title">
+                            <h4 className="font-bold text-sm sm:text-base text-nicora-title">
                               {emp.name}
                             </h4>
                             <span
-                              className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${deptStyle.badge}`}
+                              className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${getDepartmentPillClass(emp.role)}`}
                             >
                               {emp.role}
                             </span>
@@ -607,7 +610,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                               </span>
                             )}
                             {isArchived && (
-                              <span className="bg-neutral-200 text-neutral-700 text-[10px] font-black px-2 py-0.5 rounded-full">
+                              <span className="bg-neutral-200 text-neutral-700 text-[10px] font-bold px-2 py-0.5 rounded-full">
                                 Archiviato
                               </span>
                             )}
@@ -631,24 +634,23 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                       </div>
 
                       <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full lg:w-auto">
-                        {/* Controller Ore da Contratto Settimanali */}
-                        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 bg-neutral-50 px-2.5 sm:px-3 py-1.5 rounded-2xl border border-neutral-200 w-full sm:w-auto">
-                          <div className="flex items-center gap-1.5 mr-1">
-                            <Clock size={14} className="text-nicora-teal flex-shrink-0" />
-                            <span className="text-[11px] sm:text-xs font-bold text-neutral-700">Contratto:</span>
+                        {/* Controller Ore da Contratto Settimanali (pulito, max 2 livelli) */}
+                        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 bg-nicora-sage-light/70 px-2.5 py-1.5 rounded-xl w-full sm:w-auto">
+                          <div className="flex items-center gap-1 mr-0.5">
+                            <Clock size={13} className="text-nicora-teal flex-shrink-0" />
+                            <span className="text-[11px] font-semibold text-nicora-muted">Ore</span>
                           </div>
 
-                          {/* Preset rapidi */}
                           <div className="flex items-center gap-1">
                             {[40, 30, 24, 20].map((h) => (
                               <button
                                 key={h}
                                 type="button"
                                 onClick={() => handleContractHoursChange(emp.id, h)}
-                                className={`px-2 py-1 rounded-lg text-xs font-black transition-all ${
+                                className={`px-2 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                                   currentHours === h
-                                    ? 'bg-nicora-teal text-white shadow-xs'
-                                    : 'bg-white border border-neutral-200 text-neutral-600 hover:bg-neutral-100'
+                                    ? 'bg-nicora-teal-dark text-white shadow-subtle'
+                                    : 'bg-white text-neutral-600 hover:bg-neutral-100 border border-nicora-sage-border'
                                 }`}
                               >
                                 {h}h
@@ -656,23 +658,22 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                             ))}
                           </div>
 
-                          {/* Stepper +/- */}
-                          <div className="flex items-center gap-1 pl-1 border-l border-neutral-200 ml-auto sm:ml-0">
+                          <div className="flex items-center gap-1 pl-1.5 border-l border-nicora-sage-border ml-auto sm:ml-0">
                             <button
                               type="button"
                               onClick={() => handleContractHoursChange(emp.id, currentHours - 2)}
-                              className="w-6 h-6 rounded-md bg-white border border-neutral-300 text-neutral-700 font-bold text-xs flex items-center justify-center hover:bg-neutral-100 active:scale-90"
+                              className="w-6 h-6 rounded-md bg-white border border-nicora-sage-border text-neutral-700 font-bold text-xs flex items-center justify-center hover:bg-neutral-100 active:scale-90 cursor-pointer"
                               title="Diminuisci ore settimanali"
                             >
                               -
                             </button>
-                            <span className="text-xs font-extrabold text-neutral-800 w-7 text-center">
+                            <span className="text-xs font-bold text-nicora-title w-7 text-center">
                               {currentHours}h
                             </span>
                             <button
                               type="button"
                               onClick={() => handleContractHoursChange(emp.id, currentHours + 2)}
-                              className="w-6 h-6 rounded-md bg-white border border-neutral-300 text-neutral-700 font-bold text-xs flex items-center justify-center hover:bg-neutral-100 active:scale-90"
+                              className="w-6 h-6 rounded-md bg-white border border-nicora-sage-border text-neutral-700 font-bold text-xs flex items-center justify-center hover:bg-neutral-100 active:scale-90 cursor-pointer"
                               title="Aumenta ore settimanali"
                             >
                               +
@@ -680,74 +681,109 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                           </div>
                         </div>
 
-                        {/* Pulsanti Modifica Anagrafica e Archiviazione */}
-                        <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
+                        {/* Azioni compatte: Modifica + Menu ··· stile iOS */}
+                        <div className="flex items-center gap-1.5 w-full sm:w-auto">
                           <button
+                            type="button"
                             onClick={() => openEditModal(emp)}
-                            className="flex-1 sm:flex-initial px-3 py-2 bg-neutral-100 hover:bg-neutral-200 text-neutral-700 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors min-h-[38px]"
+                            className="flex-1 sm:flex-initial px-3.5 py-2 bg-nicora-sage-light hover:bg-nicora-teal-light text-nicora-title font-semibold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors min-h-[38px] cursor-pointer"
                           >
                             <Edit3 size={13} />
-                            <span>Modifica Anagrafica</span>
+                            <span>Modifica</span>
                           </button>
 
-                          {/* Pulsante Reset PIN per sblocco rapido dipendente */}
-                          {!emp.isOwner && (
+                          <div className="relative">
                             <button
                               type="button"
-                              onClick={() => setEmployeeToResetPin(emp)}
-                              className={`px-3 py-2 font-bold text-xs rounded-xl border flex items-center justify-center gap-1.5 transition-colors min-h-[38px] ${
-                                hasCustomPinSet(emp)
-                                  ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200'
-                                  : 'bg-neutral-50 hover:bg-neutral-100 text-neutral-600 border-neutral-200'
-                              }`}
-                              title={
-                                hasCustomPinSet(emp)
-                                  ? 'PIN personale impostato: clicca per reimpostare a 1234'
-                                  : 'PIN attualmente a 1234 (predefinito)'
+                              onClick={() =>
+                                setOpenActionMenuId(openActionMenuId === emp.id ? null : emp.id)
                               }
+                              aria-label={`Altre azioni per ${emp.name}`}
+                              aria-expanded={openActionMenuId === emp.id}
+                              className="w-10 h-[38px] rounded-xl bg-white hover:bg-nicora-sage-light text-nicora-title border border-nicora-sage-border flex items-center justify-center transition-colors active:scale-95 cursor-pointer"
+                              title="Altre azioni"
                             >
-                              <KeyRound size={13} className={hasCustomPinSet(emp) ? 'text-amber-600' : 'text-neutral-400'} />
-                              <span>Reset PIN</span>
+                              <MoreHorizontal size={16} />
                             </button>
-                          )}
 
-                          {isArchived ? (
-                            <button
-                              onClick={() => onArchiveEmployee(emp.id, true)}
-                              className="px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs rounded-xl border border-emerald-200 flex items-center justify-center gap-1 transition-colors min-h-[38px]"
-                              title="Riattiva questo collaboratore per la pianificazione turni"
-                            >
-                              <RefreshCw size={13} />
-                              <span>Riattiva</span>
-                            </button>
-                          ) : (
-                            <button
-                              onClick={() => onArchiveEmployee(emp.id, false)}
-                              className="px-3 py-2 bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold text-xs rounded-xl border border-amber-200 flex items-center justify-center gap-1 transition-colors min-h-[38px]"
-                              title="Archivia cessato (preserva lo storico turni)"
-                            >
-                              <UserX size={13} />
-                              <span>Archivia</span>
-                            </button>
-                          )}
-                          {onDeleteEmployee && (
-                            <button
-                              onClick={() => setEmployeeToDelete(emp)}
-                              className="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs rounded-xl border border-rose-200 flex items-center justify-center gap-1 transition-colors min-h-[38px]"
-                              title="Elimina definitivamente questo collaboratore"
-                            >
-                              <Trash2 size={13} />
-                              <span>Elimina</span>
-                            </button>
-                          )}
+                            {openActionMenuId === emp.id && (
+                              <>
+                                <div
+                                  className="fixed inset-0 z-30"
+                                  onClick={() => setOpenActionMenuId(null)}
+                                />
+                                <div className="absolute right-0 top-11 z-40 w-48 rounded-2xl bg-white border border-nicora-sage-border shadow-modal p-1.5 flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-150">
+                                  {!emp.isOwner && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setOpenActionMenuId(null);
+                                        setEmployeeToResetPin(emp);
+                                      }}
+                                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs font-semibold text-neutral-700 hover:bg-amber-50 hover:text-amber-900 transition-colors cursor-pointer"
+                                    >
+                                      <KeyRound
+                                        size={14}
+                                        className={hasCustomPinSet(emp) ? 'text-amber-600' : 'text-neutral-400'}
+                                      />
+                                      <span>Reset PIN (1234)</span>
+                                    </button>
+                                  )}
+
+                                  {isArchived ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setOpenActionMenuId(null);
+                                        onArchiveEmployee(emp.id, true);
+                                      }}
+                                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs font-semibold text-emerald-700 hover:bg-emerald-50 transition-colors cursor-pointer"
+                                    >
+                                      <RefreshCw size={14} />
+                                      <span>Riattiva collaboratore</span>
+                                    </button>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setOpenActionMenuId(null);
+                                        onArchiveEmployee(emp.id, false);
+                                      }}
+                                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs font-semibold text-amber-800 hover:bg-amber-50 transition-colors cursor-pointer"
+                                    >
+                                      <UserX size={14} />
+                                      <span>Archivia cessato</span>
+                                    </button>
+                                  )}
+
+                                  {onDeleteEmployee && (
+                                    <>
+                                      <div className="my-1 border-t border-neutral-100" />
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setOpenActionMenuId(null);
+                                          setEmployeeToDelete(emp);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs font-semibold text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
+                                      >
+                                        <Trash2 size={14} />
+                                        <span>Elimina definitivamente</span>
+                                      </button>
+                                    </>
+                                  )}
+                                </div>
+                              </>
+                            )}
+                          </div>
                         </div>
                       </div>
                     </div>
 
                     {/* Riga 2: Griglia Competenze 1–10 sui Reparti */}
                     <div>
-                      <span className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider block mb-1.5">
-                        Punteggio Competenze Reparto (1 = Base, 10 = Specialista Master):
+                      <span className="text-[11px] font-semibold text-nicora-muted block mb-2">
+                        Competenze reparto (1–10)
                       </span>
                       <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 gap-2 text-center">
                         {getLocationDepartments(emp.locationId, true).map((dept) => {
@@ -764,10 +800,10 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                           return (
                             <div
                               key={dept}
-                              className="bg-neutral-50 rounded-xl p-2 border border-neutral-200 flex flex-col items-center justify-between"
+                              className="bg-nicora-sage-light/60 rounded-xl p-2 flex flex-col items-center justify-between"
                             >
                               <span
-                                className="text-[11px] font-extrabold text-neutral-700 truncate w-full"
+                                className="text-[11px] font-bold text-neutral-700 truncate w-full"
                                 title={dept}
                               >
                                 {deptShort}
@@ -777,13 +813,13 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => handleScoreChange(emp.id, dept, score - 1)}
-                                  className="w-6 h-6 rounded-lg bg-white border border-neutral-300 hover:bg-neutral-100 text-xs font-bold text-neutral-700 flex items-center justify-center active:scale-90 shadow-xs"
+                                  className="w-6 h-6 rounded-lg bg-white border border-neutral-300 hover:bg-neutral-100 text-xs font-bold text-neutral-700 flex items-center justify-center active:scale-90 shadow-sm"
                                 >
                                   -
                                 </button>
 
                                 <span
-                                  className={`w-7 h-7 rounded-lg border flex items-center justify-center text-xs shadow-xs ${getScoreBadgeClass(
+                                  className={`w-7 h-7 rounded-lg border flex items-center justify-center text-xs shadow-sm ${getScoreBadgeClass(
                                     score
                                   )}`}
                                 >
@@ -793,7 +829,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => handleScoreChange(emp.id, dept, score + 1)}
-                                  className="w-6 h-6 rounded-lg bg-white border border-neutral-300 hover:bg-neutral-100 text-xs font-bold text-neutral-700 flex items-center justify-center active:scale-90 shadow-xs"
+                                  className="w-6 h-6 rounded-lg bg-white border border-neutral-300 hover:bg-neutral-100 text-xs font-bold text-neutral-700 flex items-center justify-center active:scale-90 shadow-sm"
                                 >
                                   +
                                 </button>
@@ -830,7 +866,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
 
                   <div className="flex items-center gap-2 bg-nicora-teal-light border border-nicora-teal-border/40 px-3.5 py-2 rounded-xl min-h-[40px]">
                     <Calendar size={16} className="text-nicora-teal flex-shrink-0" />
-                    <span className="font-black text-sm text-nicora-title tracking-tight">
+                    <span className="font-bold text-sm text-nicora-title tracking-tight">
                       {monthlySummary.monthLabel}
                     </span>
                   </div>
@@ -859,7 +895,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                   <button
                     type="button"
                     onClick={() => exportMonthlyReportCSV(monthlySummary, locationName)}
-                    className="flex-1 sm:flex-initial bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs px-4 py-2.5 rounded-xl shadow-xs flex items-center justify-center gap-1.5 transition-all active:scale-95 min-h-[40px]"
+                    className="flex-1 sm:flex-initial bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-sm flex items-center justify-center gap-1.5 transition-all active:scale-95 min-h-[40px]"
                     title="Esporta foglio calcolo compatibile Excel con UTF-8 BOM"
                   >
                     <FileSpreadsheet size={16} />
@@ -869,7 +905,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                   <button
                     type="button"
                     onClick={() => printMonthlyReport(monthlySummary, locationName)}
-                    className="flex-1 sm:flex-initial bg-neutral-800 hover:bg-black text-white font-extrabold text-xs px-4 py-2.5 rounded-xl shadow-xs flex items-center justify-center gap-1.5 transition-all active:scale-95 min-h-[40px]"
+                    className="flex-1 sm:flex-initial bg-neutral-800 hover:bg-black text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-sm flex items-center justify-center gap-1.5 transition-all active:scale-95 min-h-[40px]"
                     title="Stampa o salva in PDF formato A4 orizzontale"
                   >
                     <Printer size={16} />
@@ -884,7 +920,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                   <span className="text-[10px] uppercase font-bold text-emerald-700 block">
                     Ore Lavorate Totali
                   </span>
-                  <span className="text-xl font-black text-emerald-900">
+                  <span className="text-xl font-bold text-emerald-900">
                     {monthlySummary.totalWorkedHours}h
                   </span>
                   <span className="text-[10px] text-emerald-600 block mt-0.5">
@@ -896,7 +932,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                   <span className="text-[10px] uppercase font-bold text-rose-700 block">
                     Presidio Cassa
                   </span>
-                  <span className="text-xl font-black text-rose-900">
+                  <span className="text-xl font-bold text-rose-900">
                     {monthlySummary.departmentTotals.Cassa ?? 0}h
                   </span>
                   <span className="text-[10px] text-rose-600 block mt-0.5">
@@ -914,7 +950,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                   <span className="text-[10px] uppercase font-bold text-pink-700 block">
                     Fioreria &amp; Decor
                   </span>
-                  <span className="text-xl font-black text-pink-900">
+                  <span className="text-xl font-bold text-pink-900">
                     {Math.round(
                       ((monthlySummary.departmentTotals.Fioreria ?? 0) +
                         (monthlySummary.departmentTotals.Decor ?? 0)) *
@@ -932,7 +968,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                   <span className="text-[10px] uppercase font-bold text-sky-700 block">
                     Serre (C+F)
                   </span>
-                  <span className="text-xl font-black text-sky-900">
+                  <span className="text-xl font-bold text-sky-900">
                     {Math.round(
                       ((monthlySummary.departmentTotals['Serra Calda'] ?? 0) +
                         (monthlySummary.departmentTotals['Serra Fredda'] ?? 0)) *
@@ -946,14 +982,14 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                   </span>
                 </div>
 
-                <div className="col-span-2 sm:col-span-1 bg-purple-50/60 p-3 rounded-2xl border border-purple-100">
-                  <span className="text-[10px] uppercase font-bold text-purple-700 block">
+                <div className="col-span-2 sm:col-span-1 bg-sky-50/60 p-3 rounded-2xl border border-sky-100">
+                  <span className="text-[10px] uppercase font-bold text-sky-700 block">
                     Ferie &amp; Malattie
                   </span>
-                  <span className="text-xl font-black text-purple-900">
+                  <span className="text-xl font-bold text-sky-900">
                     {monthlySummary.totalLeaveDays + monthlySummary.totalSickDays} gg
                   </span>
-                  <span className="text-[10px] text-purple-600 block mt-0.5">
+                  <span className="text-[10px] text-sky-600 block mt-0.5">
                     {monthlySummary.totalLeaveHours}h figurative
                   </span>
                 </div>
@@ -967,7 +1003,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                   <AlertTriangle size={20} />
                 </div>
                 <div className="text-xs space-y-1">
-                  <h4 className="font-extrabold text-amber-950 text-sm">
+                  <h4 className="font-bold text-amber-950 text-sm">
                     Attenzione sulla copertura dei turni di {monthlySummary.monthLabel}
                   </h4>
                   <p className="text-amber-800 leading-relaxed font-medium">
@@ -981,7 +1017,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
             {monthlySummary.totalWorkedHours === 0 && monthlySummary.totalLeaveDays === 0 ? (
               <div className="bg-white rounded-3xl p-8 text-center text-neutral-400 border border-nicora-sage-border shadow-clean space-y-2">
                 <Calendar size={36} className="mx-auto text-neutral-300" />
-                <p className="font-extrabold text-sm text-neutral-700">
+                <p className="font-bold text-sm text-neutral-700">
                   Nessun turno registrato per {monthlySummary.monthLabel} a {locationName}
                 </p>
                 <p className="text-xs text-neutral-500 max-w-md mx-auto">
@@ -995,7 +1031,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs border-collapse">
                       <thead>
-                        <tr className="bg-neutral-50/90 border-b border-neutral-200 text-[11px] font-extrabold text-neutral-600 uppercase tracking-wider">
+                        <tr className="bg-neutral-50/90 border-b border-neutral-200 text-[11px] font-bold text-neutral-600 uppercase tracking-wider">
                           <th className="py-3.5 px-4">Collaboratore</th>
                           <th className="py-3.5 px-3">Ruolo / Contr.</th>
                           <th className="py-3.5 px-3 text-center">Presenze / Riposi</th>
@@ -1024,7 +1060,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                             >
                               <td className="py-3 px-4">
                                 <div className="flex items-center gap-2.5">
-                                  <span className="w-8 h-8 rounded-lg bg-nicora-teal-light text-nicora-teal font-black text-xs flex items-center justify-center flex-shrink-0">
+                                  <span className="w-8 h-8 rounded-lg bg-nicora-teal-light text-nicora-teal font-bold text-xs flex items-center justify-center flex-shrink-0">
                                     {s.employee.avatar}
                                   </span>
                                   <div>
@@ -1033,7 +1069,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                                     </span>
                                     <div className="flex items-center gap-1 mt-0.5">
                                       {s.isMobile && (
-                                        <span className="text-[9px] font-extrabold bg-orange-100 text-orange-800 px-1.5 py-0.5 rounded border border-orange-200">
+                                        <span className="text-[9px] font-bold bg-orange-100 text-orange-800 px-1.5 py-0.5 rounded border border-orange-200">
                                           Mobile
                                         </span>
                                       )}
@@ -1065,7 +1101,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                                 {(s.daysCount.leave > 0 || s.daysCount.sick > 0) && (
                                   <>
                                     <span className="text-neutral-400 mx-1">•</span>
-                                    <span className="text-purple-700 font-bold">
+                                    <span className="text-sky-700 font-bold">
                                       {s.daysCount.leave + s.daysCount.sick}f
                                     </span>
                                   </>
@@ -1094,7 +1130,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
 
                               <td className="py-3 px-3 text-center">
                                 {(s.departmentHours.Decor ?? 0) > 0 ? (
-                                  <span className="bg-purple-50 text-purple-700 font-bold px-2 py-0.5 rounded-md border border-purple-200">
+                                  <span className="bg-sky-50 text-sky-700 font-bold px-2 py-0.5 rounded-md border border-sky-200">
                                     {s.departmentHours.Decor}h
                                   </span>
                                 ) : (
@@ -1133,14 +1169,14 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                               </td>
 
                               <td className="py-3 px-3 text-right">
-                                <span className="font-black text-nicora-teal text-sm">
+                                <span className="font-bold text-nicora-teal text-sm">
                                   {s.workedHours}h
                                 </span>
                               </td>
 
                               <td className="py-3 px-3 text-right">
                                 {s.leaveHours > 0 ? (
-                                  <span className="font-bold text-purple-700">{s.leaveHours}h</span>
+                                  <span className="font-bold text-sky-700">{s.leaveHours}h</span>
                                 ) : (
                                   <span className="text-neutral-300">-</span>
                                 )}
@@ -1164,7 +1200,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                           ))}
                       </tbody>
                       <tfoot>
-                        <tr className="bg-neutral-100 border-t-2 border-nicora-teal font-black text-neutral-900 text-xs">
+                        <tr className="bg-neutral-100 border-t-2 border-nicora-teal font-bold text-neutral-900 text-xs">
                           <td className="py-3 px-4" colSpan={3}>
                             TOTALE PUNTO VENDITA ({monthlySummary.totalPresenceDays} presenze)
                           </td>
@@ -1174,7 +1210,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                           <td className="py-3 px-3 text-center text-pink-800">
                             {monthlySummary.departmentTotals.Fioreria ?? 0}h
                           </td>
-                          <td className="py-3 px-3 text-center text-purple-800">
+                          <td className="py-3 px-3 text-center text-sky-800">
                             {monthlySummary.departmentTotals.Decor ?? 0}h
                           </td>
                           <td className="py-3 px-3 text-center text-emerald-800">
@@ -1189,7 +1225,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                           <td className="py-3 px-3 text-right text-nicora-teal text-sm">
                             {monthlySummary.totalWorkedHours}h
                           </td>
-                          <td className="py-3 px-3 text-right text-purple-800">
+                          <td className="py-3 px-3 text-right text-sky-800">
                             {monthlySummary.totalLeaveHours}h
                           </td>
                           <td className="py-3 px-4 text-left text-neutral-500 text-[11px] font-medium">-</td>
@@ -1214,16 +1250,16 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                       >
                         <div className="flex items-center justify-between gap-2 border-b border-neutral-100 pb-2.5">
                           <div className="flex items-center gap-2.5">
-                            <span className="w-10 h-10 rounded-xl bg-nicora-teal-light text-nicora-teal font-black text-xs flex items-center justify-center">
+                            <span className="w-10 h-10 rounded-xl bg-nicora-teal-light text-nicora-teal font-bold text-xs flex items-center justify-center">
                               {s.employee.avatar}
                             </span>
                             <div>
                               <div className="flex items-center gap-1.5">
-                                <h4 className="font-extrabold text-sm text-nicora-title leading-tight">
+                                <h4 className="font-bold text-sm text-nicora-title leading-tight">
                                   {s.employee.name}
                                 </h4>
                                 {s.isMobile && (
-                                  <span className="text-[9px] font-extrabold bg-orange-100 text-orange-800 px-1.5 py-0.5 rounded border border-orange-200">
+                                  <span className="text-[9px] font-bold bg-orange-100 text-orange-800 px-1.5 py-0.5 rounded border border-orange-200">
                                     Mobile
                                   </span>
                                 )}
@@ -1235,7 +1271,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                           </div>
 
                           <div className="text-right">
-                            <span className="text-sm font-black text-nicora-teal block">
+                            <span className="text-sm font-bold text-nicora-teal block">
                               {s.workedHours}h
                             </span>
                             <span className="text-[10px] text-neutral-400">a {locationName}</span>
@@ -1252,25 +1288,25 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                         <div className="grid grid-cols-4 gap-1.5 text-center text-[10px]">
                           <div className="bg-emerald-50 p-1.5 rounded-lg border border-emerald-100">
                             <span className="text-emerald-700 font-bold block">Presenze</span>
-                            <span className="font-black text-emerald-900 text-xs">
+                            <span className="font-bold text-emerald-900 text-xs">
                               {s.daysCount.presence}gg
                             </span>
                           </div>
                           <div className="bg-neutral-50 p-1.5 rounded-lg border border-neutral-200">
                             <span className="text-neutral-500 font-bold block">Riposi</span>
-                            <span className="font-black text-neutral-800 text-xs">
+                            <span className="font-bold text-neutral-800 text-xs">
                               {s.daysCount.rest}gg
                             </span>
                           </div>
-                          <div className="bg-purple-50 p-1.5 rounded-lg border border-purple-100">
-                            <span className="text-purple-700 font-bold block">Ferie</span>
-                            <span className="font-black text-purple-900 text-xs">
+                          <div className="bg-sky-50 p-1.5 rounded-lg border border-sky-100">
+                            <span className="text-sky-700 font-bold block">Ferie</span>
+                            <span className="font-bold text-sky-900 text-xs">
                               {s.daysCount.leave}gg
                             </span>
                           </div>
                           <div className="bg-rose-50 p-1.5 rounded-lg border border-rose-100">
                             <span className="text-rose-700 font-bold block">Malattie</span>
-                            <span className="font-black text-rose-900 text-xs">
+                            <span className="font-bold text-rose-900 text-xs">
                               {s.daysCount.sick}gg
                             </span>
                           </div>
@@ -1278,7 +1314,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
 
                         {/* Ripartizione Ore per Reparto */}
                         <div>
-                          <span className="text-[10px] font-extrabold uppercase text-neutral-400 block mb-1">
+                          <span className="text-[10px] font-bold uppercase text-neutral-400 block mb-1">
                             Ore per Reparto ({locationName}):
                           </span>
                           <div className="flex flex-wrap gap-1.5">
@@ -1310,7 +1346,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                           </div>
                           <div>
                             {s.leaveHours > 0 ? (
-                              <span className="text-purple-700">
+                              <span className="text-sky-700">
                                 Ferie/Malattie: <strong>{s.leaveHours}h</strong>
                               </span>
                             ) : (
@@ -1328,12 +1364,12 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
 
         {/* --- MODALE NUOVO / MODIFICA ANAGRAFICA (Senza PIN visibile/modificabile dal datore di lavoro) --- */}
         {isNewModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in duration-150">
+          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4 animate-in fade-in duration-150">
             <div className="w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden animate-in slide-in-from-bottom duration-200 max-h-[92vh] flex flex-col">
               <div className="bg-nicora-teal text-white p-4 sm:p-5 flex items-center justify-between flex-shrink-0">
                 <div className="flex items-center gap-2">
                   <Users size={20} className="text-nicora-orange" />
-                  <h3 className="font-extrabold text-base sm:text-lg">
+                  <h3 className="font-bold text-base sm:text-lg">
                     {editingEmployee
                       ? `Modifica: ${editingEmployee.name}`
                       : 'Nuovo Assunto / Collaboratore'}
@@ -1381,7 +1417,8 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                           : 'bg-neutral-50 text-neutral-600 border-neutral-200 hover:bg-neutral-100'
                       }`}
                     >
-                      <span>🌱 Gazzada Schianno</span>
+                      <MapPin size={13} />
+                      <span>Gazzada Schianno</span>
                     </button>
                     <button
                       type="button"
@@ -1392,7 +1429,8 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                           : 'bg-neutral-50 text-neutral-600 border-neutral-200 hover:bg-neutral-100'
                       }`}
                     >
-                      <span>🪴 Varese Centro</span>
+                      <MapPin size={13} />
+                      <span>Varese</span>
                     </button>
                   </div>
                 </div>
@@ -1402,7 +1440,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                     <label className="block font-bold text-neutral-800 mb-1">
                       Reparto Primario:
                     </label>
-                    <div className="w-full bg-neutral-100 border border-nicora-sage-border rounded-xl px-3 py-2 text-xs font-black text-nicora-teal flex items-center min-h-[44px]">
+                    <div className="w-full bg-neutral-100 border border-nicora-sage-border rounded-xl px-3 py-2 text-xs font-bold text-nicora-teal flex items-center min-h-[44px]">
                       {computePrimaryRole(formData.skills, formData.locationId, formData.id, formData.name)}
                     </div>
                   </div>
@@ -1455,7 +1493,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
 
                 {/* Matrice Competenze */}
                 <div className="bg-neutral-50 p-3 rounded-2xl border border-neutral-200 space-y-2.5">
-                  <label className="block font-extrabold text-neutral-800 text-xs flex items-center gap-1.5">
+                  <label className="block font-bold text-neutral-800 text-xs flex items-center gap-1.5">
                     <Award size={14} className="text-amber-500" />
                     <span>Competenze per Reparto (1–10):</span>
                   </label>
@@ -1482,7 +1520,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                             }}
                             className="flex-1 accent-nicora-teal"
                           />
-                          <span className="font-black text-xs text-nicora-teal w-6 text-right">
+                          <span className="font-bold text-xs text-nicora-teal w-6 text-right">
                             {score}
                           </span>
                         </div>
@@ -1524,7 +1562,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                       <div className="flex items-center gap-1.5 font-bold text-neutral-800">
                         <KeyRound size={14} className="text-amber-600" />
                         <span>Stato PIN Personale:</span>
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                           hasCustomPinSet(editingEmployee)
                             ? 'bg-emerald-100 text-emerald-800'
                             : 'bg-amber-100 text-amber-800'
@@ -1542,7 +1580,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                         setIsNewModalOpen(false);
                         setEmployeeToResetPin(editingEmployee);
                       }}
-                      className="px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white font-extrabold rounded-xl shadow-xs flex items-center justify-center gap-1.5 transition-colors self-start sm:self-auto shrink-0"
+                      className="px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl shadow-sm flex items-center justify-center gap-1.5 transition-colors self-start sm:self-auto shrink-0"
                     >
                       <KeyRound size={13} />
                       <span>Reimposta a 1234</span>
@@ -1574,7 +1612,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 py-3 bg-nicora-orange hover:bg-nicora-orange-hover text-white font-extrabold rounded-xl shadow-xs flex items-center justify-center gap-1.5 transition-transform active:scale-[0.98] min-h-[44px]"
+                    className="flex-1 py-3 bg-nicora-orange hover:bg-nicora-orange-hover text-white font-bold rounded-xl shadow-sm flex items-center justify-center gap-1.5 transition-transform active:scale-[0.98] min-h-[44px]"
                   >
                     <Check size={16} />
                     <span>{editingEmployee ? 'Salva Modifiche' : 'Crea Collaboratore'}</span>
@@ -1587,7 +1625,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
 
         {/* Modal Conferma Reset PIN Collaboratore */}
         {employeeToResetPin && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
             <div className="w-full max-w-sm bg-white rounded-3xl shadow-2xl border border-nicora-sage-border overflow-hidden animate-in zoom-in-95 duration-200">
               <div className="bg-amber-500 text-white p-5 flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
@@ -1595,7 +1633,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                     <KeyRound size={20} />
                   </div>
                   <div>
-                    <h3 className="font-extrabold text-base leading-tight">Reimposta PIN</h3>
+                    <h3 className="font-bold text-base leading-tight">Reimposta PIN</h3>
                     <p className="text-[11px] text-amber-100">Sblocco accesso collaboratore</p>
                   </div>
                 </div>
@@ -1633,7 +1671,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                   <button
                     type="button"
                     onClick={handleConfirmResetPin}
-                    className="flex-1 py-2.5 bg-amber-500 hover:bg-amber-600 text-white font-extrabold rounded-xl shadow-xs transition-transform active:scale-[0.98] text-xs flex items-center justify-center gap-1.5"
+                    className="flex-1 py-2.5 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl shadow-sm transition-transform active:scale-[0.98] text-xs flex items-center justify-center gap-1.5"
                   >
                     <Check size={14} />
                     <span>Reimposta a 1234</span>
@@ -1646,14 +1684,14 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
 
         {/* Modal Conferma Eliminazione Definitiva */}
         {employeeToDelete && onDeleteEmployee && (
-          <div className="fixed inset-0 z-50 bg-neutral-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
+          <div className="fixed inset-0 z-50 bg-neutral-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150">
             <div className="bg-white rounded-3xl shadow-2xl border border-neutral-200 max-w-md w-full p-6 space-y-5">
               <div className="flex items-start gap-3">
                 <div className="w-11 h-11 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
                   <AlertTriangle size={22} />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h3 className="text-lg font-extrabold text-neutral-900">
+                  <h3 className="text-lg font-bold text-neutral-900">
                     Eliminare definitivamente {employeeToDelete.name}?
                   </h3>
                   <p className="text-xs text-neutral-600 mt-1 leading-relaxed">
@@ -1676,7 +1714,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
                     onDeleteEmployee(employeeToDelete.id);
                     setEmployeeToDelete(null);
                   }}
-                  className="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-sm rounded-xl shadow-xs flex items-center justify-center gap-1.5 transition-colors"
+                  className="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm rounded-xl shadow-sm flex items-center justify-center gap-1.5 transition-colors"
                 >
                   <Trash2 size={16} />
                   <span>Elimina Definitivamente</span>

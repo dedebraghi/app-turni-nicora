@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Employee, LocationId, Shift } from '../../domain/types';
 import { formatLocalDate, getSundayOfWeek, getWeekDays } from '../../engine/schedulerEngine';
-import { ChevronLeft, ChevronRight, Clock, Coffee, Calendar, KeyRound, MapPin, RefreshCw } from 'lucide-react';
+import { getDepartmentPillClass, SHIFT_STATUS_THEME } from '../../domain/departmentTheme';
+import { ChevronLeft, ChevronRight, Clock, Coffee, Calendar, KeyRound, MapPin, Palmtree, RefreshCw, Stethoscope, Truck } from 'lucide-react';
 
 interface MyScheduleDesktopProps {
   currentEmployee: Employee;
@@ -10,29 +11,6 @@ interface MyScheduleDesktopProps {
   onSaveEmployee?: (emp: Employee) => void;
   onRefreshShifts?: () => Promise<void> | void;
 }
-
-const getDeptBadgeClass = (dept?: string) => {
-  switch (dept) {
-    case 'Cassa':
-      return 'bg-rose-600 text-white';
-    case 'Fioreria':
-      return 'bg-fuchsia-700 text-white';
-    case 'Decor':
-      return 'bg-amber-600 text-white';
-    case 'Serra Calda':
-      return 'bg-orange-600 text-white';
-    case 'Serra Fredda':
-      return 'bg-emerald-700 text-white';
-    case 'Area Tecnica':
-      return 'bg-slate-700 text-white';
-    case 'Emporio':
-      return 'bg-indigo-700 text-white';
-    case 'Natale':
-      return 'bg-red-700 text-white';
-    default:
-      return 'bg-nicora-teal text-white';
-  }
-};
 
 export const MyScheduleDesktop: React.FC<MyScheduleDesktopProps> = ({
   currentEmployee,
@@ -84,7 +62,7 @@ export const MyScheduleDesktop: React.FC<MyScheduleDesktopProps> = ({
     <div className="max-w-[1080px] w-full mx-auto space-y-6 pb-16">
       {/* Banner Promemoria PIN Predefinito */}
       {!currentEmployee.hasCustomPin && (!currentEmployee.password || currentEmployee.password === '1234') && !currentEmployee.isOwner && (
-        <div className="bg-amber-50/95 border border-amber-200/90 rounded-2xl p-4 flex items-center justify-between gap-4 text-xs text-amber-900 shadow-xs animate-in fade-in">
+        <div className="bg-amber-50/95 border border-amber-200/90 rounded-2xl p-4 flex items-center justify-between gap-4 text-xs text-amber-900 shadow-sm animate-in fade-in">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-700 flex items-center justify-center shrink-0">
               <KeyRound size={17} />
@@ -150,10 +128,10 @@ export const MyScheduleDesktop: React.FC<MyScheduleDesktopProps> = ({
       </div>
 
       {/* 2. Week Navigation Controller */}
-      <nav className="w-full bg-white rounded-2xl p-3 shadow-2xs border border-nicora-sage-border flex items-center justify-between">
+      <nav className="w-full bg-white rounded-2xl p-3 shadow-subtle border border-nicora-sage-border flex items-center justify-between">
         <button
           onClick={() => setWeekOffset((p) => p - 1)}
-          className="w-10 h-10 rounded-xl flex items-center justify-center text-nicora-teal hover:bg-neutral-100 transition-colors shadow-2xs border border-nicora-sage-border"
+          className="w-10 h-10 rounded-xl flex items-center justify-center text-nicora-teal hover:bg-neutral-100 transition-colors shadow-subtle border border-nicora-sage-border"
           title="Settimana precedente"
         >
           <ChevronLeft size={20} />
@@ -174,7 +152,7 @@ export const MyScheduleDesktop: React.FC<MyScheduleDesktopProps> = ({
 
         <button
           onClick={() => setWeekOffset((p) => p + 1)}
-          className="w-10 h-10 rounded-xl flex items-center justify-center text-nicora-teal hover:bg-neutral-100 transition-colors shadow-2xs border border-nicora-sage-border"
+          className="w-10 h-10 rounded-xl flex items-center justify-center text-nicora-teal hover:bg-neutral-100 transition-colors shadow-subtle border border-nicora-sage-border"
           title="Settimana successiva"
         >
           <ChevronRight size={20} />
@@ -191,7 +169,7 @@ export const MyScheduleDesktop: React.FC<MyScheduleDesktopProps> = ({
           return (
             <article
               key={day.dateStr}
-              className={`bg-white rounded-2xl p-4 sm:p-5 shadow-2xs border flex items-center justify-between gap-4 transition-all hover:shadow-sm ${
+              className={`bg-white rounded-2xl p-4 sm:p-5 shadow-subtle border flex items-center justify-between gap-4 transition-all hover:shadow-sm ${
                 isToday
                   ? 'border-nicora-orange ring-1 ring-nicora-orange/60 bg-amber-50/20'
                   : 'border-nicora-sage-border'
@@ -199,9 +177,9 @@ export const MyScheduleDesktop: React.FC<MyScheduleDesktopProps> = ({
             >
               <div className="flex items-center gap-4 min-w-0">
                 <div
-                  className={`w-14 h-14 rounded-2xl flex flex-col items-center justify-center shrink-0 shadow-2xs ${
+                  className={`w-14 h-14 rounded-2xl flex flex-col items-center justify-center shrink-0 shadow-subtle ${
                     isToday
-                      ? 'bg-nicora-orange text-white shadow-xs'
+                      ? 'bg-nicora-orange text-white shadow-sm'
                       : day.isWeekend
                       ? 'bg-amber-100 text-amber-900 border border-amber-200'
                       : 'bg-neutral-100 text-neutral-700'
@@ -226,15 +204,15 @@ export const MyScheduleDesktop: React.FC<MyScheduleDesktopProps> = ({
                       </span>
                     )}
                     {day.isMerchandiseArrival && (
-                      <span className="text-[10px] bg-sky-100 text-sky-800 font-bold px-2 py-0.5 rounded-full">
-                        🚚 Arrivo Merci
+                      <span className="inline-flex items-center gap-1 text-[10px] bg-sky-50 text-sky-800 border border-sky-200 font-bold px-2 py-0.5 rounded-full">
+                        <Truck size={11} /> Arrivo Merci
                       </span>
                     )}
                   </div>
 
                   <div className="mt-1 flex items-center gap-2 text-xs flex-wrap">
                     {dept && !isOff && shift && (
-                      <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider ${getDeptBadgeClass(dept)}`}>
+                      <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider ${getDepartmentPillClass(dept)}`}>
                         {dept}
                       </span>
                     )}
@@ -261,12 +239,12 @@ export const MyScheduleDesktop: React.FC<MyScheduleDesktopProps> = ({
                       <Coffee size={14} /> Giorno di Riposo
                     </span>
                   ) : shift.type === 'ferie' ? (
-                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-purple-700 bg-purple-100 px-3.5 py-1.5 rounded-xl">
-                      🌴 In Ferie
+                    <span className={`inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-1.5 rounded-xl ${SHIFT_STATUS_THEME.ferie.pill}`}>
+                      <Palmtree size={14} /> In Ferie
                     </span>
                   ) : shift.type === 'malattia' ? (
-                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-700 bg-rose-100 px-3.5 py-1.5 rounded-xl">
-                      🏥 In Malattia
+                    <span className={`inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-1.5 rounded-xl ${SHIFT_STATUS_THEME.malattia.pill}`}>
+                      <Stethoscope size={14} /> In Malattia
                     </span>
                   ) : (
                     <div className="space-y-0.5">

@@ -363,7 +363,7 @@ export const LeaveRequestsDesktop: React.FC<LeaveRequestsDesktopProps> = ({
 
       {/* Alert di Errore Validazione */}
       {errorMsg && (
-        <div className="bg-rose-50 border-2 border-rose-300 rounded-2xl p-4 flex items-start gap-3 text-rose-900 animate-in fade-in shadow-xs">
+        <div className="bg-rose-50 border-2 border-rose-300 rounded-2xl p-4 flex items-start gap-3 text-rose-900 animate-in fade-in shadow-sm">
           <AlertTriangle size={20} className="text-rose-600 shrink-0 mt-0.5" />
           <div className="text-xs space-y-0.5">
             <p className="font-bold text-sm text-rose-800">Impossibile inviare la proposta</p>
@@ -379,7 +379,7 @@ export const LeaveRequestsDesktop: React.FC<LeaveRequestsDesktopProps> = ({
         <div className="bg-gradient-to-r from-amber-50 via-orange-50 to-amber-50 border-2 border-nicora-orange/60 rounded-2xl p-5 shadow-clean space-y-4 animate-in slide-in-from-top">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <span className="w-8 h-8 rounded-full bg-nicora-orange text-white flex items-center justify-center shadow-xs">
+              <span className="w-8 h-8 rounded-full bg-nicora-orange text-white flex items-center justify-center shadow-sm">
                 <ArrowLeftRight size={16} />
               </span>
               <div>
@@ -401,7 +401,7 @@ export const LeaveRequestsDesktop: React.FC<LeaveRequestsDesktopProps> = ({
               const requester = getEmployee(req.requesterId);
               const swapInfo = getSwapDetails(req);
               return (
-                <div key={req.id} className="bg-white rounded-xl p-4 border border-amber-200 shadow-2xs space-y-3">
+                <div key={req.id} className="bg-white rounded-xl p-4 border border-amber-200 shadow-subtle space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
                       <div className="w-9 h-9 rounded-full bg-nicora-orange-light text-nicora-orange font-bold text-xs flex items-center justify-center">
@@ -419,8 +419,8 @@ export const LeaveRequestsDesktop: React.FC<LeaveRequestsDesktopProps> = ({
                   {/* Riepilogo dettagliato dei due turni coinvolti */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                     <div className="bg-teal-50/80 p-3 rounded-xl border border-teal-200 space-y-1.5">
-                      <div className="text-[10px] font-extrabold uppercase tracking-wider text-nicora-teal">
-                        👉 Turno che andrai a fare tu:
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-nicora-teal">
+                        Turno che andrai a fare tu
                       </div>
                       <div className="flex items-center justify-between">
                         <span className="text-neutral-500">Giorno:</span>
@@ -439,8 +439,8 @@ export const LeaveRequestsDesktop: React.FC<LeaveRequestsDesktopProps> = ({
                     </div>
 
                     <div className="bg-orange-50/80 p-3 rounded-xl border border-orange-200 space-y-1.5">
-                      <div className="text-[10px] font-extrabold uppercase tracking-wider text-nicora-orange">
-                        🔄 Il tuo turno che cedi:
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-nicora-orange">
+                        Il tuo turno che cedi
                       </div>
                       <div className="flex items-center justify-between">
                         <span className="text-neutral-500">Giorno:</span>
@@ -467,7 +467,7 @@ export const LeaveRequestsDesktop: React.FC<LeaveRequestsDesktopProps> = ({
                     <button
                       type="button"
                       onClick={() => handleAcceptSwap(req.id)}
-                      className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-transform"
+                      className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-transform"
                     >
                       <UserCheck size={15} />
                       <span>Accetta Scambio</span>
@@ -497,7 +497,7 @@ export const LeaveRequestsDesktop: React.FC<LeaveRequestsDesktopProps> = ({
         {/* Left Column (5 cols): Interactive Request Form (Solo Collaboratori) */}
         {!isManagerUser && (
           <section className="lg:col-span-5 space-y-6">
-            <div className="bg-white rounded-2xl border border-nicora-sage-border p-6 shadow-2xs space-y-6">
+            <div className="bg-white rounded-2xl border border-nicora-sage-border p-6 shadow-subtle space-y-6">
             
             {/* Header del Form */}
             <div className="flex items-center justify-between border-b border-nicora-sage-border pb-4">
@@ -517,7 +517,7 @@ export const LeaveRequestsDesktop: React.FC<LeaveRequestsDesktopProps> = ({
                 onClick={() => setRequestType('leave')}
                 className={`py-3 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
                   requestType === 'leave'
-                    ? 'bg-nicora-teal text-white shadow-xs'
+                    ? 'bg-nicora-teal text-white shadow-sm'
                     : 'text-neutral-600 hover:text-neutral-900 hover:bg-white/50'
                 }`}
               >
@@ -530,7 +530,7 @@ export const LeaveRequestsDesktop: React.FC<LeaveRequestsDesktopProps> = ({
                 onClick={() => setRequestType('swap')}
                 className={`py-3 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
                   requestType === 'swap'
-                    ? 'bg-nicora-orange text-white shadow-xs'
+                    ? 'bg-nicora-orange text-white shadow-sm'
                     : 'text-neutral-600 hover:text-neutral-900 hover:bg-white/50'
                 }`}
               >
@@ -543,7 +543,7 @@ export const LeaveRequestsDesktop: React.FC<LeaveRequestsDesktopProps> = ({
                 onClick={() => setRequestType('schedule_change')}
                 className={`py-3 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
                   requestType === 'schedule_change'
-                    ? 'bg-[#b7791f] text-white shadow-xs'
+                    ? 'bg-[#b7791f] text-white shadow-sm'
                     : 'text-neutral-600 hover:text-neutral-900 hover:bg-white/50'
                 }`}
               >
@@ -556,7 +556,7 @@ export const LeaveRequestsDesktop: React.FC<LeaveRequestsDesktopProps> = ({
                 onClick={() => setRequestType('sick')}
                 className={`py-3 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
                   requestType === 'sick'
-                    ? 'bg-rose-600 text-white shadow-xs'
+                    ? 'bg-rose-600 text-white shadow-sm'
                     : 'text-neutral-600 hover:text-neutral-900 hover:bg-white/50'
                 }`}
               >
@@ -810,7 +810,7 @@ export const LeaveRequestsDesktop: React.FC<LeaveRequestsDesktopProps> = ({
                 </div>
                 <button
                   type="submit"
-                  className={`inline-flex items-center justify-center gap-2 px-8 py-3 rounded-xl text-white font-bold text-xs shadow-xs transition-transform active:scale-[0.99] ${
+                  className={`inline-flex items-center justify-center gap-2 px-8 py-3 rounded-xl text-white font-bold text-xs shadow-sm transition-transform active:scale-[0.99] ${
                     requestType === 'swap'
                       ? 'bg-nicora-orange hover:bg-nicora-orange-hover'
                       : requestType === 'sick'
@@ -865,29 +865,29 @@ export const LeaveRequestsDesktop: React.FC<LeaveRequestsDesktopProps> = ({
 
                   // Definizione badge e stato chiaro a due passaggi
                   let badgeClass = 'bg-amber-100 text-amber-900 border-amber-200';
-                  let badgeLabel = '⏳ In attesa';
+                  let badgeLabel = 'In attesa';
 
                   if (req.status === 'approved') {
                     badgeClass = 'bg-emerald-100 text-emerald-800 border-emerald-200';
-                    badgeLabel = '✓ Approvata';
+                    badgeLabel = 'Approvata';
                   } else if (req.status === 'rejected') {
                     badgeClass = 'bg-rose-100 text-rose-800 border-rose-200';
-                    badgeLabel = '✕ Rifiutata Direzione';
+                    badgeLabel = 'Rifiutata Direzione';
                   } else if (req.status === 'pending_colleague') {
                     badgeClass = 'bg-orange-100 text-orange-900 border-orange-200';
-                    badgeLabel = target ? `⏳ Attesa ${target.name}` : '⏳ Attesa Collega';
+                    badgeLabel = target ? `Attesa ${target.name}` : 'Attesa Collega';
                   } else if (req.status === 'rejected_colleague') {
                     badgeClass = 'bg-neutral-200 text-neutral-700 border-neutral-300';
-                    badgeLabel = '✕ Rifiutata dal Collega';
+                    badgeLabel = 'Rifiutata dal Collega';
                   } else if (req.type === 'swap' && req.status === 'pending') {
                     badgeClass = 'bg-sky-100 text-sky-800 border-sky-200';
-                    badgeLabel = '🤝 Accettato • Attesa Titolare';
+                    badgeLabel = 'Accettato · Attesa Titolare';
                   }
 
                   return (
                     <div
                       key={req.id}
-                      className={`bg-white rounded-2xl p-5 border shadow-2xs space-y-3 transition-all ${
+                      className={`bg-white rounded-2xl p-5 border shadow-subtle space-y-3 transition-all ${
                         isMyReq
                           ? 'border-nicora-orange ring-1 ring-nicora-orange/40'
                           : isTargetOfReq
@@ -948,7 +948,7 @@ export const LeaveRequestsDesktop: React.FC<LeaveRequestsDesktopProps> = ({
                                 Turno coperto da {target.name}:
                               </div>
                               <div className="text-neutral-800 mt-0.5">
-                                📅 <strong>{swapInfo.reqDate}</strong> • Reparto: <strong>{swapInfo.reqDept}</strong> ({swapInfo.reqHours})
+                                <strong>{swapInfo.reqDate}</strong> · Reparto: <strong>{swapInfo.reqDept}</strong> ({swapInfo.reqHours})
                               </div>
                             </div>
                             <div className="bg-white/80 rounded-lg p-2 border border-orange-100">
@@ -956,7 +956,7 @@ export const LeaveRequestsDesktop: React.FC<LeaveRequestsDesktopProps> = ({
                                 Turno coperto da {requester?.name}:
                               </div>
                               <div className="text-neutral-800 mt-0.5">
-                                📅 <strong>{swapInfo.targetDate}</strong> • Reparto: <strong>{swapInfo.targetDept}</strong> ({swapInfo.targetHours})
+                                <strong>{swapInfo.targetDate}</strong> · Reparto: <strong>{swapInfo.targetDept}</strong> ({swapInfo.targetHours})
                               </div>
                             </div>
                           </div>
@@ -1010,7 +1010,7 @@ export const LeaveRequestsDesktop: React.FC<LeaveRequestsDesktopProps> = ({
                             <button
                               type="button"
                               onClick={() => handleAcceptSwap(req.id)}
-                              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs flex items-center gap-1 shadow-xs"
+                              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs flex items-center gap-1 shadow-sm"
                             >
                               <UserCheck size={13} /> Accetta Scambio
                             </button>
@@ -1033,7 +1033,7 @@ export const LeaveRequestsDesktop: React.FC<LeaveRequestsDesktopProps> = ({
                             <button
                               type="button"
                               onClick={() => onUpdateStatus(req.id, 'approved', 'Approvata dalla Direzione')}
-                              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-1 shadow-xs"
+                              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-1 shadow-sm"
                             >
                               <CheckCircle2 size={13} /> Approva Richiesta
                             </button>

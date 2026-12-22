@@ -281,6 +281,23 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ employees, onLoginSucc
   const selectedEmp = employees.find((e) => e.id === selectedEmployeeId) || storeEmployees[0];
   const activeLocName = activeLocation === 'gazzada' ? 'Gazzada Schianno' : 'Varese';
 
+  // Stato apertura e stagione calcolati dinamicamente sulla data reale
+  const now = new Date();
+  const currentMonth = now.getMonth() + 1;
+  const currentDay = now.getDate();
+  const isClosedHoliday =
+    (currentMonth === 12 && (currentDay === 25 || currentDay === 26)) ||
+    (currentMonth === 1 && currentDay === 1) ||
+    (currentMonth === 8 && currentDay === 15);
+  const seasonLabel =
+    currentMonth >= 3 && currentMonth <= 5
+      ? 'Orario Primaverile & Turni'
+      : currentMonth >= 6 && currentMonth <= 8
+      ? 'Orario Estivo & Turni'
+      : currentMonth >= 9 && currentMonth <= 10
+      ? 'Orario Autunnale & Turni'
+      : 'Orario Invernale & Turni';
+
   return (
     <div className="min-h-screen bg-nicora-bg flex items-center justify-center p-3 sm:p-6 font-sans">
       <div className="w-full max-w-md space-y-4 animate-in fade-in zoom-in-95 duration-200">
@@ -290,8 +307,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ employees, onLoginSucc
           
           {/* Header Brand */}
           <div className="pt-7 pb-5 px-6 text-center flex flex-col items-center bg-nicora-bg border-b border-nicora-sage-border">
-            <span className="text-[11px] uppercase font-bold tracking-[0.22em] text-nicora-orange block mb-2">
-              Atelier Botanico &amp; Vivai
+            <span className="text-[11px] uppercase font-bold tracking-[0.2em] text-nicora-orange block mb-2">
+              Nicora Garden
             </span>
             
             <div className="py-1 mb-2">
@@ -313,7 +330,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ employees, onLoginSucc
                     onClick={() => handleLocationChange(loc.id)}
                     className={`flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
                       isSelected
-                        ? 'bg-nicora-teal text-white shadow-xs'
+                        ? 'bg-nicora-teal text-white shadow-sm'
                         : 'text-nicora-text/70 hover:text-nicora-text'
                     }`}
                   >
@@ -335,7 +352,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ employees, onLoginSucc
                 onClick={() => handleRoleChange('employee')}
                 className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-xs font-bold transition-all ${
                   loginRole === 'employee'
-                    ? 'bg-white text-nicora-teal shadow-xs'
+                    ? 'bg-white text-nicora-teal shadow-sm'
                     : 'text-neutral-500 hover:text-neutral-800'
                 }`}
               >
@@ -348,7 +365,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ employees, onLoginSucc
                 onClick={() => handleRoleChange('manager')}
                 className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-xs font-bold transition-all ${
                   loginRole === 'manager'
-                    ? 'bg-nicora-teal text-white shadow-xs'
+                    ? 'bg-nicora-teal text-white shadow-sm'
                     : 'text-neutral-500 hover:text-neutral-800'
                 }`}
               >
@@ -360,13 +377,19 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ employees, onLoginSucc
             {/* Shift Card Status Row */}
             <div className="flex items-center justify-between px-1">
               <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span className={`w-2 h-2 rounded-full ${isClosedHoliday ? 'bg-neutral-400' : 'bg-emerald-500'}`}></span>
                 <span className="text-xs font-medium text-nicora-muted">
                   Sede: <strong className="text-nicora-text">{activeLocName}</strong>
                 </span>
               </div>
-              <span className="text-[11px] font-bold text-nicora-orange bg-nicora-orange/10 px-2.5 py-0.5 rounded-full uppercase tracking-wider">
-                Oggi Aperto
+              <span
+                className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider ${
+                  isClosedHoliday
+                    ? 'text-neutral-600 bg-neutral-100'
+                    : 'text-nicora-orange bg-nicora-orange/10'
+                }`}
+              >
+                {isClosedHoliday ? 'Chiusura Festiva' : 'Aperto Oggi'}
               </span>
             </div>
 
@@ -540,7 +563,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ employees, onLoginSucc
                 <button
                   type="submit"
                   disabled={lockoutRemaining > 0}
-                  className={`w-full text-white font-extrabold py-3.5 rounded-xl shadow-md flex items-center justify-center gap-2 transition-transform active:scale-[0.98] touch-manipulation min-h-[48px] text-sm ${
+                  className={`w-full text-white font-bold py-3.5 rounded-xl shadow-md flex items-center justify-center gap-2 transition-transform active:scale-[0.98] touch-manipulation min-h-[48px] text-sm ${
                     lockoutRemaining > 0
                       ? 'bg-neutral-400 cursor-not-allowed opacity-80'
                       : loginRole === 'manager'
@@ -564,13 +587,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ employees, onLoginSucc
         </div>
 
         {/* Garden Atmosphere Banner Tile (Stitch inspired) */}
-        <div className="rounded-2xl overflow-hidden shadow-xs bg-nicora-teal text-white p-4 flex items-center gap-3.5 border border-nicora-teal-hover">
+        <div className="rounded-2xl overflow-hidden shadow-sm bg-nicora-teal text-white p-4 flex items-center gap-3.5 border border-nicora-teal-hover">
           <div className="w-11 h-11 rounded-full bg-[#1b433d] flex items-center justify-center flex-shrink-0 text-emerald-200">
             <Calendar size={22} />
           </div>
           <div className="flex flex-col min-w-0">
             <h3 className="font-serif text-sm sm:text-base font-semibold text-white leading-tight truncate">
-              Orario Invernale &amp; Turni
+              {seasonLabel}
             </h3>
             <p className="text-xs text-emerald-100/80 truncate">
               Consultazione disponibilità e scambi turno
@@ -603,7 +626,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ employees, onLoginSucc
 
       {/* Modal: Recupero PIN Collaboratore */}
       {isForgotPinModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
           <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-nicora-sage-border overflow-hidden animate-in zoom-in-95 duration-200">
             <div className="bg-nicora-teal text-white p-5 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
@@ -611,7 +634,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ employees, onLoginSucc
                   <KeyRound size={20} />
                 </div>
                 <div>
-                  <h3 className="font-extrabold text-base leading-tight">Recupero PIN d&apos;Accesso</h3>
+                  <h3 className="font-bold text-base leading-tight">Recupero PIN d&apos;Accesso</h3>
                   <p className="text-[11px] text-emerald-100">Procedura rapida di sblocco personale</p>
                 </div>
               </div>
@@ -632,7 +655,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ employees, onLoginSucc
                 </div>
                 <div className="min-w-0">
                   <p className="text-[11px] text-neutral-500 font-medium">Profilo da sbloccare:</p>
-                  <p className="font-extrabold text-neutral-800 text-sm truncate">{selectedEmp?.name}</p>
+                  <p className="font-bold text-neutral-800 text-sm truncate">{selectedEmp?.name}</p>
                   <p className="text-[11px] text-neutral-600 truncate">
                     {selectedEmp?.role} • {activeLocName}
                   </p>
@@ -646,7 +669,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ employees, onLoginSucc
                 </p>
                 <div className="space-y-2 pt-1">
                   <div className="flex items-start gap-2.5">
-                    <span className="w-5 h-5 rounded-full bg-nicora-teal/10 text-nicora-teal font-extrabold flex items-center justify-center text-[11px] flex-shrink-0 mt-0.5">
+                    <span className="w-5 h-5 rounded-full bg-nicora-teal/10 text-nicora-teal font-bold flex items-center justify-center text-[11px] flex-shrink-0 mt-0.5">
                       1
                     </span>
                     <p>
@@ -654,7 +677,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ employees, onLoginSucc
                     </p>
                   </div>
                   <div className="flex items-start gap-2.5">
-                    <span className="w-5 h-5 rounded-full bg-nicora-teal/10 text-nicora-teal font-extrabold flex items-center justify-center text-[11px] flex-shrink-0 mt-0.5">
+                    <span className="w-5 h-5 rounded-full bg-nicora-teal/10 text-nicora-teal font-bold flex items-center justify-center text-[11px] flex-shrink-0 mt-0.5">
                       2
                     </span>
                     <p>
@@ -662,7 +685,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ employees, onLoginSucc
                     </p>
                   </div>
                   <div className="flex items-start gap-2.5">
-                    <span className="w-5 h-5 rounded-full bg-nicora-teal/10 text-nicora-teal font-extrabold flex items-center justify-center text-[11px] flex-shrink-0 mt-0.5">
+                    <span className="w-5 h-5 rounded-full bg-nicora-teal/10 text-nicora-teal font-bold flex items-center justify-center text-[11px] flex-shrink-0 mt-0.5">
                       3
                     </span>
                     <p>
@@ -680,7 +703,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ employees, onLoginSucc
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full bg-[#25D366] hover:bg-[#20ba5a] text-white font-extrabold py-3 px-4 rounded-xl flex items-center justify-center gap-2 shadow-xs transition-transform active:scale-[0.98] text-xs"
+                  className="w-full bg-[#25D366] hover:bg-[#20ba5a] text-white font-bold py-3 px-4 rounded-xl flex items-center justify-center gap-2 shadow-sm transition-transform active:scale-[0.98] text-xs"
                 >
                   <MessageCircle size={17} />
                   <span>Avvisa il Responsabile su WhatsApp</span>
@@ -701,7 +724,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ employees, onLoginSucc
 
       {/* Modal: Recupero Password Direzione */}
       {isForgotAdminPasswordModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
           <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-nicora-sage-border overflow-hidden animate-in zoom-in-95 duration-200">
             <div className="bg-nicora-teal-dark text-white p-5 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
@@ -709,7 +732,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ employees, onLoginSucc
                   <ShieldCheck size={20} />
                 </div>
                 <div>
-                  <h3 className="font-extrabold text-base leading-tight">Recupero Password Direzione</h3>
+                  <h3 className="font-bold text-base leading-tight">Recupero Password Direzione</h3>
                   <p className="text-[11px] text-emerald-100">Accesso d&apos;emergenza e ripristino</p>
                 </div>
               </div>
@@ -724,7 +747,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ employees, onLoginSucc
 
             <div className="p-5 sm:p-6 space-y-4 text-xs">
               <div className="p-3 bg-neutral-50 rounded-2xl border border-neutral-200 text-neutral-800 space-y-1">
-                <p className="font-extrabold flex items-center gap-1.5">
+                <p className="font-bold flex items-center gap-1.5">
                   <ShieldCheck size={14} className="text-nicora-teal" />
                   <span>Accesso Riservato Direzione:</span>
                 </p>
@@ -752,7 +775,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ employees, onLoginSucc
                 <button
                   type="button"
                   onClick={() => setIsForgotAdminPasswordModalOpen(false)}
-                  className="w-full py-2.5 bg-nicora-teal hover:bg-nicora-teal-hover text-white font-extrabold rounded-xl transition-colors text-xs shadow-xs"
+                  className="w-full py-2.5 bg-nicora-teal hover:bg-nicora-teal-hover text-white font-bold rounded-xl transition-colors text-xs shadow-sm"
                 >
                   Ho capito
                 </button>

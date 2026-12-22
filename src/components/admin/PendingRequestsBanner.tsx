@@ -54,10 +54,10 @@ export const PendingRequestsBanner: React.FC<PendingRequestsBannerProps> = ({
       {/* Header Banner */}
       <div className="flex items-center justify-between pb-2 border-b border-amber-200/60">
         <div className="flex items-center gap-2">
-          <span className="w-6 h-6 rounded-full bg-amber-500 text-white flex items-center justify-center text-xs font-black shadow-xs animate-pulse">
+          <span className="w-6 h-6 rounded-full bg-amber-500 text-white flex items-center justify-center text-xs font-bold shadow-sm animate-pulse">
             !
           </span>
-          <span className="font-extrabold text-xs text-amber-950 uppercase tracking-wide">
+          <span className="font-bold text-xs text-amber-950 uppercase tracking-wide">
             Richieste in Sospeso ({pendingRequests.length})
           </span>
         </div>
@@ -99,9 +99,9 @@ export const PendingRequestsBanner: React.FC<PendingRequestsBannerProps> = ({
       {/* Dettagli Richiesta */}
       <div className="py-2.5 text-xs space-y-1.5">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5 font-black text-neutral-900 text-sm">
+          <div className="flex items-center gap-1.5 font-bold text-neutral-900 text-sm">
             <span>{requester?.name || 'Collaboratore'}</span>
-            <span className="text-[10px] bg-amber-200/90 text-amber-900 px-2 py-0.2 rounded-full font-bold uppercase">
+            <span className="text-[10px] bg-amber-200/90 text-amber-900 px-2 py-0.5 rounded-full font-bold uppercase">
               {currentReq.type === 'leave'
                 ? 'Ferie / Permesso'
                 : currentReq.type === 'swap'
@@ -170,7 +170,7 @@ export const PendingRequestsBanner: React.FC<PendingRequestsBannerProps> = ({
         <button
           type="button"
           onClick={() => onApprove(currentReq.id)}
-          className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs py-2.5 px-3 rounded-xl shadow-xs flex items-center justify-center gap-1.5 transition-transform active:scale-[0.98] touch-manipulation min-h-[44px]"
+          className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2.5 px-3 rounded-xl shadow-sm flex items-center justify-center gap-1.5 transition-transform active:scale-[0.98] touch-manipulation min-h-[44px]"
         >
           <CheckCircle2 size={15} />
           <span>Approva 1-Click</span>

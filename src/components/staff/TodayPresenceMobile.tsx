@@ -1,16 +1,22 @@
 import React, { useState } from 'react';
 import { Department, Employee, LocationId, Shift } from '../../domain/types';
 import { LOCATIONS } from '../../domain/mockData';
+import { getDepartmentPillClass, SHIFT_STATUS_THEME } from '../../domain/departmentTheme';
 import { MobileHeader } from '../layout/MobileHeader';
-import { 
-  CheckCircle2, 
-  Clock, 
+import {
+  ArrowRight,
+  Building2,
+  CheckCircle2,
+  Clock,
   Coffee,
-  Sparkles, 
+  LayoutGrid,
+  Palmtree,
+  Stethoscope,
 } from 'lucide-react';
 
 interface TodayPresenceMobileProps {
   currentDate: string;
+  currentEmployee?: Employee;
   currentEmployeeId: string;
   employees: Employee[];
   shifts: Shift[];
@@ -22,10 +28,12 @@ interface TodayPresenceMobileProps {
   onSaveEmployee?: (emp: Employee) => void;
   onRefreshShifts?: () => Promise<void> | void;
   onOpenTutorial?: () => void;
+  onOpenPlanner?: () => void;
 }
 
 export const TodayPresenceMobile: React.FC<TodayPresenceMobileProps> = ({
   currentDate,
+  currentEmployee,
   currentEmployeeId,
   employees,
   shifts,
@@ -37,6 +45,7 @@ export const TodayPresenceMobile: React.FC<TodayPresenceMobileProps> = ({
   onSaveEmployee,
   onRefreshShifts,
   onOpenTutorial,
+  onOpenPlanner,
 }) => {
   const [selectedDeptFilter, setSelectedDeptFilter] = useState<string>('all');
 
@@ -68,12 +77,21 @@ export const TodayPresenceMobile: React.FC<TodayPresenceMobileProps> = ({
   // Presidio Cassa calcolato sul reparto effettivo
   const cassaShifts = workingShifts.filter((s) => getShiftDept(s) === 'Cassa');
 
-  // Turno personale Sabrina / Utente loggato (cerca a livello globale sui turni di oggi)
+  // Turno personale / Utente loggato (cerca a livello globale sui turni di oggi)
   const myShift = shifts.find((s) => s.employeeId === currentEmployeeId && s.date === currentDate);
-  const myEmployee = employees.find((e) => e.id === currentEmployeeId);
+  const myEmployee = employees.find((e) => e.id === currentEmployeeId) || currentEmployee;
   const myShiftDept = myShift ? getShiftDept(myShift) : (myEmployee?.role || 'Cassa');
+  const isOwnerSummaryMode = Boolean((myEmployee?.isOwner || isManagerMode) && !myShift);
 
-  const isMyShiftOff = !myShift || myShift.type === 'riposo' || myShift.type === 'ferie' || myShift.type === 'malattia';
+  // Riepilogo presenze multi-sede oggi per la Direzione
+  const isWorkingShift = (s: Shift) =>
+    s.type !== 'riposo' && s.type !== 'ferie' && s.type !== 'malattia';
+  const gazzadaPresentToday = shifts.filter(
+    (s) => s.locationId === 'gazzada' && s.date === currentDate && isWorkingShift(s)
+  ).length;
+  const varesePresentToday = shifts.filter(
+    (s) => s.locationId === 'varese' && s.date === currentDate && isWorkingShift(s)
+  ).length;
 
   // Filtro dipartimento: assegna a ogni turno un solo reparto univoco
   const filteredWorkingShifts = workingShifts.filter((s) => {
@@ -121,10 +139,10 @@ export const TodayPresenceMobile: React.FC<TodayPresenceMobileProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#f2fcf7] text-[#151d1b] flex flex-col font-sans">
+    <div className="min-h-screen bg-nicora-bg text-nicora-text flex flex-col font-sans">
       
       {/* ========================================================
-          1. HEADER NATIVO STITCH MOBILE CONDIVISO
+          1. HEADER MOBILE UNIFICATO DARK BOTANICAL
           ======================================================== */}
       <MobileHeader
         title="Oggi"
@@ -142,15 +160,15 @@ export const TodayPresenceMobile: React.FC<TodayPresenceMobileProps> = ({
       {/* ========================================================
           2. CORPO PRINCIPALE MOBILE
           ======================================================== */}
-      <div className="pt-[calc(6.25rem+env(safe-area-inset-top,0px))] px-4 pb-24 space-y-4">
+      <div className="pt-[calc(4.25rem+env(safe-area-inset-top,0px))] px-4 pb-[calc(6.75rem+env(safe-area-inset-bottom,0px))] space-y-4">
         
         {/* Header Data Context */}
         <div className="flex items-center justify-between pt-1">
           <div className="flex flex-col">
-            <span className="text-[10px] font-bold text-[#a73a00] uppercase tracking-widest">
+            <span className="text-[10px] font-bold text-nicora-orange uppercase tracking-widest">
               {locationInfo?.shortName || (activeLocation === 'gazzada' ? 'Gazzada Schianno' : 'Varese')}
             </span>
-            <h1 className="font-serif text-xl font-bold text-[#0a474b] capitalize">
+            <h1 className="font-serif text-xl font-bold text-nicora-title capitalize">
               {formatDisplayDate(currentDate)}
             </h1>
           </div>
@@ -158,125 +176,195 @@ export const TodayPresenceMobile: React.FC<TodayPresenceMobileProps> = ({
 
         {/* 1. Quick Indicators (3 Compact Stat Boxes) */}
         <div className="grid grid-cols-3 gap-2.5">
-          <div className="flex flex-col items-center justify-center p-3 rounded-xl bg-white border border-[#e2e8e4] shadow-2xs text-center">
-            <span className="text-[9px] uppercase tracking-wider text-neutral-400 font-bold">In Servizio</span>
+          <div className="flex flex-col items-center justify-center p-3 rounded-xl bg-white border border-nicora-sage-border shadow-subtle text-center">
+            <span className="text-[9px] uppercase tracking-wider text-nicora-muted font-bold">In Servizio</span>
             <div className="flex items-baseline gap-1 mt-1">
-              <span className="font-serif text-2xl font-bold text-[#002f32]">{workingShifts.length}</span>
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              <span className="font-serif text-2xl font-bold text-nicora-title">{workingShifts.length}</span>
+              <span className={`w-1.5 h-1.5 rounded-full ${workingShifts.length > 0 ? 'bg-emerald-500' : 'bg-neutral-300'}`}></span>
             </div>
-            <span className="text-[10px] text-emerald-700 font-semibold">Sede Operativa</span>
+            <span className="text-[10px] text-nicora-muted font-medium">
+              {workingShifts.length > 0 ? 'Presenti oggi' : 'Nessun turno'}
+            </span>
           </div>
 
-          <div className="flex flex-col items-center justify-center p-3 rounded-xl bg-white border border-[#e2e8e4] shadow-2xs text-center">
-            <span className="text-[9px] uppercase tracking-wider text-neutral-400 font-bold">Riposo/Ferie</span>
+          <div className="flex flex-col items-center justify-center p-3 rounded-xl bg-white border border-nicora-sage-border shadow-subtle text-center">
+            <span className="text-[9px] uppercase tracking-wider text-nicora-muted font-bold">Riposo/Ferie</span>
             <div className="flex items-baseline gap-1 mt-1">
               <span className="font-serif text-2xl font-bold text-neutral-700">{restShifts.length}</span>
             </div>
-            <span className="text-[10px] text-neutral-400 font-medium">Assenti oggi</span>
+            <span className="text-[10px] text-nicora-muted font-medium">Assenti oggi</span>
           </div>
 
-          <div className="flex flex-col items-center justify-center p-3 rounded-xl bg-[#fdf3ee] border border-[#edd9cd] shadow-2xs text-center">
-            <span className="text-[9px] uppercase tracking-wider text-[#a73a00] font-bold">Presidio Cassa</span>
+          <div className="flex flex-col items-center justify-center p-3 rounded-xl bg-nicora-orange-light border border-nicora-orange-border shadow-subtle text-center">
+            <span className="text-[9px] uppercase tracking-wider text-nicora-orange font-bold">Presidio Cassa</span>
             <div className="flex items-baseline gap-1 mt-1">
-              <span className="font-serif text-2xl font-bold text-[#a73a00]">{cassaShifts.length}</span>
+              <span className="font-serif text-2xl font-bold text-nicora-orange">{cassaShifts.length}</span>
             </div>
-            <span className="text-[10px] text-[#a73a00] font-semibold">Linee attive</span>
+            <span className="text-[10px] text-nicora-orange font-semibold">Linee attive</span>
           </div>
         </div>
 
-        {/* 2. Hero Turno Collaboratore (Dinamico e coerente con riposo/ferie/servizio) */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#002f32] via-[#0a474b] to-[#072e31] text-white p-5 shadow-md border border-white/10">
+        {/* 2. Hero Card: Riepilogo Direzione per Titolare / Il tuo turno per Staff */}
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-nicora-teal-dark via-nicora-teal to-[#072e31] text-white p-5 shadow-elevated border border-white/10">
           <div className="absolute -right-8 -bottom-8 w-36 h-36 rounded-full bg-white/5 blur-xl pointer-events-none" />
 
-          <div className="relative z-10 flex flex-col gap-3.5">
-            {/* Top Badges */}
-            <div className="flex items-center justify-between gap-2">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-white text-xs font-semibold backdrop-blur-xs">
-                {myShift?.type === 'riposo' ? (
-                  <Coffee size={13} className="text-amber-300" />
-                ) : myShift?.type === 'ferie' ? (
-                  <Sparkles size={13} className="text-purple-300" />
-                ) : (
-                  <Clock size={13} className="text-emerald-300" />
-                )}
-                <span>
-                  {myShift?.type === 'riposo'
-                    ? 'Il tuo stato • ' + (myEmployee?.name || 'Sabrina')
-                    : 'Il tuo turno • ' + (myEmployee?.name || 'Sabrina')}
+          {isOwnerSummaryMode ? (
+            <div className="relative z-10 flex flex-col gap-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-white text-xs font-semibold border border-white/10">
+                  <Building2 size={13} className="text-nicora-orange-light" />
+                  <span>Riepilogo Direzione</span>
+                </div>
+                <span className="text-[11px] font-medium text-emerald-100/80">
+                  {myEmployee?.name}
                 </span>
               </div>
 
-              {myShift?.type === 'riposo' ? (
-                <span className="px-3 py-1 rounded-full bg-white/20 text-emerald-200 font-bold text-xs uppercase shadow-xs">
-                  Riposo
-                </span>
-              ) : myShift?.type === 'ferie' ? (
-                <span className="px-3 py-1 rounded-full bg-purple-500 text-white font-bold text-xs uppercase shadow-xs">
-                  Ferie
-                </span>
-              ) : myShift?.type === 'malattia' ? (
-                <span className="px-3 py-1 rounded-full bg-rose-600 text-white font-bold text-xs uppercase shadow-xs">
-                  Malattia
-                </span>
-              ) : myShift ? (
-                <span className="px-3 py-1 rounded-full bg-[#fd651e] text-white font-bold text-xs shadow-xs">
-                  {myShiftDept}
-                </span>
-              ) : (
-                <span className="px-3 py-1 rounded-full bg-white/15 text-white/70 font-bold text-xs shadow-xs">
-                  Non Assegnato
-                </span>
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => onChangeLocation?.('gazzada')}
+                  className={`text-left rounded-xl p-3 border transition-all cursor-pointer ${
+                    activeLocation === 'gazzada'
+                      ? 'bg-white/15 border-nicora-orange/70'
+                      : 'bg-black/20 border-white/10 hover:bg-white/10'
+                  }`}
+                >
+                  <span className="text-[10px] uppercase tracking-wider text-emerald-100/80 font-semibold block">
+                    Gazzada
+                  </span>
+                  <div className="flex items-baseline gap-1.5 mt-0.5">
+                    <span className="font-serif text-2xl font-bold text-white">{gazzadaPresentToday}</span>
+                    <span className="text-[11px] text-emerald-100/75">presenti</span>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onChangeLocation?.('varese')}
+                  className={`text-left rounded-xl p-3 border transition-all cursor-pointer ${
+                    activeLocation === 'varese'
+                      ? 'bg-white/15 border-nicora-orange/70'
+                      : 'bg-black/20 border-white/10 hover:bg-white/10'
+                  }`}
+                >
+                  <span className="text-[10px] uppercase tracking-wider text-emerald-100/80 font-semibold block">
+                    Varese
+                  </span>
+                  <div className="flex items-baseline gap-1.5 mt-0.5">
+                    <span className="font-serif text-2xl font-bold text-white">{varesePresentToday}</span>
+                    <span className="text-[11px] text-emerald-100/75">presenti</span>
+                  </div>
+                </button>
+              </div>
+
+              {onOpenPlanner && (
+                <button
+                  type="button"
+                  onClick={onOpenPlanner}
+                  className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl bg-nicora-orange hover:bg-nicora-orange-hover active:scale-[0.98] text-white text-xs font-bold shadow-sm transition-all cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <LayoutGrid size={15} />
+                    <span>Apri Tabellone Turni</span>
+                  </span>
+                  <ArrowRight size={15} />
+                </button>
               )}
             </div>
+          ) : (
+            <div className="relative z-10 flex flex-col gap-3.5">
+              {/* Top Badges */}
+              <div className="flex items-center justify-between gap-2">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-white text-xs font-semibold backdrop-blur-sm border border-white/10">
+                  {myShift?.type === 'riposo' ? (
+                    <Coffee size={13} className="text-amber-300" />
+                  ) : myShift?.type === 'ferie' ? (
+                    <Palmtree size={13} className="text-sky-200" />
+                  ) : myShift?.type === 'malattia' ? (
+                    <Stethoscope size={13} className="text-rose-200" />
+                  ) : (
+                    <Clock size={13} className="text-emerald-300" />
+                  )}
+                  <span>
+                    {myShift?.type === 'riposo'
+                      ? 'Il tuo stato · ' + (myEmployee?.name || 'Collaboratore')
+                      : 'Il tuo turno · ' + (myEmployee?.name || 'Collaboratore')}
+                  </span>
+                </div>
 
-            {/* Turno & Orari con gestione stati reali */}
-            {myShift?.type === 'riposo' ? (
-              <div>
-                <span className="font-serif text-3xl font-bold tracking-tight text-white">
-                  Giorno di Riposo ☕
-                </span>
-                <p className="text-xs text-emerald-200/80 mt-1 font-medium">
-                  Nessun turno di servizio programmato per oggi • Recupero contrattuale
-                </p>
+                {myShift?.type === 'riposo' ? (
+                  <span className={`px-3 py-1 rounded-full font-bold text-xs uppercase ${SHIFT_STATUS_THEME.riposo.heroBadge}`}>
+                    Riposo
+                  </span>
+                ) : myShift?.type === 'ferie' ? (
+                  <span className={`px-3 py-1 rounded-full font-bold text-xs uppercase ${SHIFT_STATUS_THEME.ferie.heroBadge}`}>
+                    Ferie
+                  </span>
+                ) : myShift?.type === 'malattia' ? (
+                  <span className={`px-3 py-1 rounded-full font-bold text-xs uppercase ${SHIFT_STATUS_THEME.malattia.heroBadge}`}>
+                    Malattia
+                  </span>
+                ) : myShift ? (
+                  <span className="px-3 py-1 rounded-full bg-nicora-orange text-white font-bold text-xs shadow-sm">
+                    {myShiftDept}
+                  </span>
+                ) : (
+                  <span className="px-3 py-1 rounded-full bg-white/15 text-white/80 font-semibold text-xs">
+                    Non assegnato
+                  </span>
+                )}
               </div>
-            ) : myShift?.type === 'ferie' ? (
-              <div>
-                <span className="font-serif text-3xl font-bold tracking-tight text-white">
-                  In Ferie 🌴
-                </span>
-                <p className="text-xs text-emerald-200/80 mt-1 font-medium">
-                  {myShift.areaNote || 'Assenza programmata approvata dalla direzione'}
-                </p>
-              </div>
-            ) : myShift?.type === 'malattia' ? (
-              <div>
-                <span className="font-serif text-3xl font-bold tracking-tight text-white">
-                  In Malattia 🏥
-                </span>
-                <p className="text-xs text-emerald-200/80 mt-1 font-medium">
-                  Assenza per malattia registrata
-                </p>
-              </div>
-            ) : myShift ? (
-              <div>
-                <span className="font-serif text-3xl font-bold tracking-tight text-white">
-                  {myShift.startTime || '08:30'} — {myShift.endTime || '19:30'}
-                </span>
-                <p className="text-xs text-emerald-200/80 mt-1 font-medium">
-                  {myShift.type === 'mattina' || myShift.type === 'pomeriggio' ? 'Mezza Giornata' : 'Turno Completo'}
-                </p>
-              </div>
-            ) : (
-              <div>
-                <span className="font-serif text-2xl font-bold tracking-tight text-white">
-                  Nessun Turno
-                </span>
-                <p className="text-xs text-emerald-200/80 mt-1 font-medium">
-                  Non risultano turni assegnati per oggi
-                </p>
-              </div>
-            )}
-          </div>
+
+              {/* Turno & Orari con gestione stati reali */}
+              {myShift?.type === 'riposo' ? (
+                <div>
+                  <span className="font-serif text-3xl font-bold tracking-tight text-white">
+                    Giorno di Riposo
+                  </span>
+                  <p className="text-xs text-emerald-100/80 mt-1 font-medium">
+                    Nessun turno di servizio programmato per oggi
+                  </p>
+                </div>
+              ) : myShift?.type === 'ferie' ? (
+                <div>
+                  <span className="font-serif text-3xl font-bold tracking-tight text-white">
+                    In Ferie
+                  </span>
+                  <p className="text-xs text-emerald-100/80 mt-1 font-medium">
+                    {myShift.areaNote || 'Assenza programmata approvata dalla direzione'}
+                  </p>
+                </div>
+              ) : myShift?.type === 'malattia' ? (
+                <div>
+                  <span className="font-serif text-3xl font-bold tracking-tight text-white">
+                    In Malattia
+                  </span>
+                  <p className="text-xs text-emerald-100/80 mt-1 font-medium">
+                    Assenza per malattia registrata
+                  </p>
+                </div>
+              ) : myShift ? (
+                <div>
+                  <span className="font-serif text-3xl font-bold tracking-tight text-white">
+                    {myShift.startTime || '08:30'} — {myShift.endTime || '19:30'}
+                  </span>
+                  <p className="text-xs text-emerald-100/80 mt-1 font-medium">
+                    {myShift.type === 'mattina' || myShift.type === 'pomeriggio' ? 'Mezza Giornata' : 'Turno Completo'}
+                  </p>
+                </div>
+              ) : (
+                <div>
+                  <span className="font-serif text-2xl font-bold tracking-tight text-white">
+                    Nessun turno oggi
+                  </span>
+                  <p className="text-xs text-emerald-100/80 mt-1 font-medium">
+                    Non risultano turni assegnati per oggi
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* 3. Horizontal Scrollable Department Filter */}
@@ -294,9 +382,9 @@ export const TodayPresenceMobile: React.FC<TodayPresenceMobileProps> = ({
                   key={d.id}
                   type="button"
                   onClick={() => setSelectedDeptFilter(d.id)}
-                  className={`flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold shadow-2xs transition-all ${
+                  className={`flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold shadow-subtle transition-all ${
                     isSelected
-                      ? 'bg-[#002f32] text-white shadow-xs'
+                      ? 'bg-[#002f32] text-white shadow-sm'
                       : 'bg-white text-neutral-600 hover:text-neutral-900 border border-[#e2e8e4]'
                   }`}
                 >
@@ -331,7 +419,7 @@ export const TodayPresenceMobile: React.FC<TodayPresenceMobileProps> = ({
                 <div
                   key={shift.id}
                   onClick={() => isManagerMode && onEditShift(shift)}
-                  className={`flex items-center justify-between p-3.5 rounded-xl bg-white border border-[#e2e8e4] shadow-2xs transition-all ${
+                  className={`flex items-center justify-between p-3.5 rounded-xl bg-white border border-[#e2e8e4] shadow-subtle transition-all ${
                     isManagerMode ? 'cursor-pointer hover:border-nicora-teal' : ''
                   }`}
                 >
@@ -339,7 +427,7 @@ export const TodayPresenceMobile: React.FC<TodayPresenceMobileProps> = ({
                     <div
                       className={`relative w-10 h-10 rounded-full flex items-center justify-center font-serif text-base font-bold flex-shrink-0 ${
                         isMe
-                          ? 'bg-[#a73a00] text-white'
+                          ? 'bg-nicora-orange text-white'
                           : isResp
                           ? 'bg-[#0a474b] text-white'
                           : 'bg-[#e1eae5] text-[#002f32]'
@@ -353,17 +441,17 @@ export const TodayPresenceMobile: React.FC<TodayPresenceMobileProps> = ({
                       <div className="flex items-center gap-1.5">
                         <span className="font-bold text-sm text-neutral-900 truncate">{emp.name}</span>
                         {isMe && (
-                          <span className="px-1.5 py-0.2 rounded bg-amber-100 text-[#a73a00] text-[9px] font-extrabold uppercase">
+                          <span className="px-1.5 py-0.5 rounded bg-amber-100 text-nicora-orange text-[9px] font-bold uppercase">
                             TU
                           </span>
                         )}
                         {isResp && (
-                          <span className="px-1.5 py-0.2 rounded bg-[#e1eae5] text-[#002f32] text-[9px] font-bold uppercase">
+                          <span className="px-1.5 py-0.5 rounded bg-[#e1eae5] text-[#002f32] text-[9px] font-bold uppercase">
                             RESP
                           </span>
                         )}
                       </div>
-                      <span className={`text-[11px] truncate ${isCassa ? 'text-[#a73a00] font-semibold' : 'text-neutral-500'}`}>
+                      <span className={`inline-flex items-center self-start mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${getDepartmentPillClass(shiftDept)}`}>
                         {shiftDept}
                       </span>
                     </div>

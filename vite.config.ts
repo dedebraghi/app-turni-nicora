@@ -37,8 +37,8 @@ export default defineConfig({
         name: 'Nicora Garden - Turni',
         short_name: 'Turni Nicora',
         description: 'Gestione turni punto vendita Nicora Garden',
-        theme_color: '#035F64',
-        background_color: '#035F64',
+        theme_color: '#002f32',
+        background_color: '#002f32',
         display: 'standalone',
         orientation: 'portrait',
         icons: [

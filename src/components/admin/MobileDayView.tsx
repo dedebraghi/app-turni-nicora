@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Department, Employee, LocationId, LocationInfo, Shift, WeekDayMeta } from '../../domain/types';
 import { DEPARTMENT_COLORS, getLocationDepartments, normalizeDepartment, SHIFT_COLORS } from '../../domain/rules';
+import { getDepartmentTheme, SHIFT_STATUS_THEME } from '../../domain/departmentTheme';
 import {
   calculateDayCoverage,
   calculateEmployeeWeeklyHours,
@@ -19,6 +20,7 @@ import {
   AlertTriangle,
   ArrowRight,
   Calendar,
+  CalendarPlus,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -28,15 +30,18 @@ import {
   Gift,
   Info,
   MapPin,
+  Palmtree,
   Receipt,
   Search,
   Send,
   Share2,
   Sparkles,
   ShoppingBag,
+  Stethoscope,
   Sun,
   Trash2,
   TreePine,
+  Truck,
   Wrench,
   UserSearch,
   Users,
@@ -75,67 +80,25 @@ interface MobileDayViewProps {
   onOpenTutorial?: () => void;
 }
 
-// Icone e temi per reparto in stile Stitch / Nicora
+// Icone e temi per reparto unificati dal token botanico condiviso
 const getDeptTheme = (dept: string) => {
-  switch (dept) {
-    case 'Cassa':
-      return {
-        bgAvatar: 'bg-[#ffdbce]',
-        textAvatar: 'text-[#a73a00]',
-        icon: Receipt,
-        badgeBg: 'bg-[#ffdbce]/70 text-[#a73a00] border-[#edd9cd]',
-      };
-    case 'Fioreria':
-      return {
-        bgAvatar: 'bg-[#d7e7d1]',
-        textAvatar: 'text-[#202e1f]',
-        icon: Flower2,
-        badgeBg: 'bg-[#d7e7d1]/70 text-[#202e1f] border-[#c5d8be]',
-      };
-    case 'Decor':
-      return {
-        bgAvatar: 'bg-[#f3e8ff]',
-        textAvatar: 'text-[#6b21a8]',
-        icon: Sparkles,
-        badgeBg: 'bg-[#f3e8ff]/80 text-[#6b21a8] border-[#e9d5ff]',
-      };
-    case 'Serra Calda':
-      return {
-        bgAvatar: 'bg-[#b7ecf0]',
-        textAvatar: 'text-[#002f32]',
-        icon: Sun,
-        badgeBg: 'bg-[#b7ecf0]/70 text-[#002f32] border-[#9bd0d4]',
-      };
-    case 'Area Tecnica':
-      return {
-        bgAvatar: 'bg-[#fef3c7]',
-        textAvatar: 'text-[#92400e]',
-        icon: Wrench,
-        badgeBg: 'bg-[#fef3c7]/80 text-[#92400e] border-[#fde68a]',
-      };
-    case 'Emporio':
-      return {
-        bgAvatar: 'bg-[#ffedd5]',
-        textAvatar: 'text-[#9a3412]',
-        icon: ShoppingBag,
-        badgeBg: 'bg-[#ffedd5]/80 text-[#9a3412] border-[#fed7aa]',
-      };
-    case 'Natale':
-      return {
-        bgAvatar: 'bg-[#ffe4e6]',
-        textAvatar: 'text-[#9f1239]',
-        icon: Gift,
-        badgeBg: 'bg-[#ffe4e6]/80 text-[#9f1239] border-[#fecdd3]',
-      };
-    case 'Serra Fredda':
-    default:
-      return {
-        bgAvatar: 'bg-[#e6f0eb]',
-        textAvatar: 'text-[#285c54]',
-        icon: TreePine,
-        badgeBg: 'bg-[#e6f0eb] text-[#285c54] border-[#cfe0d8]',
-      };
-  }
+  const token = getDepartmentTheme(dept);
+  const iconMap: Record<string, React.ElementType> = {
+    Cassa: Receipt,
+    Fioreria: Flower2,
+    Decor: Sparkles,
+    'Serra Calda': Sun,
+    'Area Tecnica': Wrench,
+    Emporio: ShoppingBag,
+    Natale: Gift,
+    'Serra Fredda': TreePine,
+  };
+  return {
+    bgAvatar: token.pill.split(' ')[0] || 'bg-nicora-sage-light',
+    textAvatar: token.accentText,
+    icon: iconMap[dept] || TreePine,
+    badgeBg: token.pill,
+  };
 };
 
 export const MobileDayView: React.FC<MobileDayViewProps> = ({
@@ -178,9 +141,18 @@ export const MobileDayView: React.FC<MobileDayViewProps> = ({
   const viewParts = selectedDateStr.split('-');
   const viewYear = parseInt(viewParts[0], 10);
   const viewMonth = parseInt(viewParts[1], 10);
-  const isViewMonthDraft = hasDraftGenerated(activeLocation, viewYear, viewMonth);
+  const viewMonthPrefix = `${viewYear}-${String(viewMonth).padStart(2, '0')}-`;
+  const viewMonthShiftsCount = shifts.filter(
+    (s) => s.locationId === activeLocation && s.date.startsWith(viewMonthPrefix)
+  ).length;
+  const weekDateSet = useMemo(() => new Set(weekDays.map((d) => d.dateStr)), [weekDays]);
+  const weekShiftsCount = shifts.filter(
+    (s) => s.locationId === activeLocation && weekDateSet.has(s.date)
+  ).length;
+  const isEmptyPeriod = viewMonthShiftsCount === 0 && weekShiftsCount === 0;
+  const isViewMonthDraft = hasDraftGenerated(activeLocation, viewYear, viewMonth) && viewMonthShiftsCount > 0;
   const isViewMonthPublished = isMonthPublished(activeLocation, viewYear, viewMonth);
-  const hasUnpublishedDraftInView = isViewMonthDraft && !isViewMonthPublished;
+  const hasUnpublishedDraftInView = !isEmptyPeriod && isViewMonthDraft && !isViewMonthPublished;
   const [isPublishing, setIsPublishing] = useState<boolean>(false);
 
   const handlePublish = async () => {
@@ -210,16 +182,16 @@ export const MobileDayView: React.FC<MobileDayViewProps> = ({
   };
 
   const hasGapsInPrevWeeks = useMemo(() => {
-    if (!monthCoverage || monthCoverage.totalGapsCount === 0) return false;
+    if (isEmptyPeriod || !monthCoverage || monthCoverage.totalGapsCount === 0) return false;
     const currentWeekStart = weekDays[0]?.dateStr || '';
     return monthCoverage.allGaps.some((g) => g.dateStr < currentWeekStart);
-  }, [monthCoverage, weekDays]);
+  }, [isEmptyPeriod, monthCoverage, weekDays]);
 
   const hasGapsInNextWeeks = useMemo(() => {
-    if (!monthCoverage || monthCoverage.totalGapsCount === 0) return false;
+    if (isEmptyPeriod || !monthCoverage || monthCoverage.totalGapsCount === 0) return false;
     const currentWeekEnd = weekDays[weekDays.length - 1]?.dateStr || '';
     return monthCoverage.allGaps.some((g) => g.dateStr > currentWeekEnd);
-  }, [monthCoverage, weekDays]);
+  }, [isEmptyPeriod, monthCoverage, weekDays]);
 
   // Turni della settimana correntemente visualizzata (per calcolo monte ore settimanale)
   const currentWeekShifts = useMemo(() => {
@@ -236,14 +208,18 @@ export const MobileDayView: React.FC<MobileDayViewProps> = ({
     (allStoreEmployees || employees).filter((e) => !e.isOwner)
   );
 
-  // Filtra i gap rimuovendo quelli ignorati e mostrando solo se esiste una bozza registrata per quel mese
-  const activeGaps = weekAnalysis.weekGaps.filter((g) => {
-    if (ignoredGapIds.includes(g.id)) return false;
-    const parts = g.dateStr.split('-');
-    const gYear = parseInt(parts[0], 10);
-    const gMonth = parseInt(parts[1], 10);
-    return hasDraftGenerated(activeLocation, gYear, gMonth);
-  });
+  // Filtra i gap rimuovendo quelli ignorati e mostrando solo se esistono davvero turni generati per quel mese
+  const activeGaps = isEmptyPeriod
+    ? []
+    : weekAnalysis.weekGaps.filter((g) => {
+        if (ignoredGapIds.includes(g.id)) return false;
+        const parts = g.dateStr.split('-');
+        const gYear = parseInt(parts[0], 10);
+        const gMonth = parseInt(parts[1], 10);
+        const gPrefix = `${gYear}-${String(gMonth).padStart(2, '0')}-`;
+        const hasRealShifts = shifts.some((s) => s.locationId === activeLocation && s.date.startsWith(gPrefix));
+        return hasRealShifts && hasDraftGenerated(activeLocation, gYear, gMonth);
+      });
   const hasActiveCritical = activeGaps.some((g) => g.severity === 'critical');
   const hasActivePartial = activeGaps.some((g) => g.severity === 'partial');
   const currentGap = activeGaps[0];
@@ -334,9 +310,14 @@ export const MobileDayView: React.FC<MobileDayViewProps> = ({
   const monthName = endDayDate.toLocaleDateString('it-IT', { month: 'short' });
   const dateRangeLabel = `${startDay.dayShort} ${startDay.dayNum} — ${endDay.dayShort} ${endDay.dayNum} ${monthName}`;
 
+  const monthNameFull = new Date(viewYear, viewMonth - 1, 1).toLocaleDateString('it-IT', {
+    month: 'long',
+    year: 'numeric',
+  });
+
   return (
-    <div className="relative min-h-screen bg-nicora-surface">
-      {/* 1. HEADER MOBILE UFFICIALE (Stile Stitch) */}
+    <div className="relative min-h-screen bg-nicora-bg">
+      {/* 1. HEADER MOBILE UNIFICATO */}
       <MobileHeader
         title="Tabellone"
         employee={currentEmployee}
@@ -350,8 +331,8 @@ export const MobileDayView: React.FC<MobileDayViewProps> = ({
         onOpenTutorial={onOpenTutorial}
       />
 
-      {/* 2. CORPO PRINCIPALE (con padding superiore per header fisso) */}
-      <div className="pt-[calc(6.25rem+env(safe-area-inset-top,0px))] px-3.5 pb-24 space-y-3.5">
+      {/* 2. CORPO PRINCIPALE (padding coerente con header 1 riga + floating dock) */}
+      <div className="pt-[calc(4.25rem+env(safe-area-inset-top,0px))] px-3.5 pb-[calc(6.75rem+env(safe-area-inset-bottom,0px))] space-y-3.5">
         
         {/* --- SCHEDA SEDE & SELETTORE PERIODO (Ispirata a Stitch) --- */}
         <div className="flex flex-col bg-white rounded-2xl p-3.5 border border-nicora-sage-border shadow-clean space-y-2.5">
@@ -405,9 +386,38 @@ export const MobileDayView: React.FC<MobileDayViewProps> = ({
           </div>
         </div>
 
+        {/* --- EMPTY STATE PULITO QUANDO IL MESE NON HA TURNI --- */}
+        {isEmptyPeriod ? (
+          <div className="bg-white rounded-2xl border border-nicora-sage-border shadow-clean p-6 text-center space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-nicora-teal-light text-nicora-teal mx-auto flex items-center justify-center">
+              <CalendarPlus size={22} />
+            </div>
+            <div className="space-y-1">
+              <h3 className="font-serif text-lg font-bold text-nicora-title">
+                Nessun turno per {monthNameFull}
+              </h3>
+              <p className="text-xs text-nicora-muted leading-relaxed max-w-xs mx-auto">
+                {isManagerMode
+                  ? `I turni della sede di ${location.shortName} non sono ancora stati generati per questo mese.`
+                  : `I turni di ${location.shortName} per questo mese non sono ancora stati pubblicati dalla direzione.`}
+              </p>
+            </div>
+            {isManagerMode && onOpenGenerateModal && (
+              <button
+                type="button"
+                onClick={onOpenGenerateModal}
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-nicora-orange hover:bg-nicora-orange-hover text-white shadow-sm font-bold text-xs active:scale-[0.98] transition-all cursor-pointer"
+              >
+                <Zap size={15} />
+                <span>Genera turni del mese</span>
+              </button>
+            )}
+          </div>
+        ) : (
+        <>
         {/* --- BANNER BOZZA NON PUBBLICATA (Mobile Admin) --- */}
         {isManagerMode && hasUnpublishedDraftInView && onPublishMonth && (
-          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 flex items-center justify-between gap-2 shadow-2xs">
+          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 flex items-center justify-between gap-2 shadow-subtle">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-7 h-7 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0">
                 <Clock size={15} />
@@ -421,7 +431,7 @@ export const MobileDayView: React.FC<MobileDayViewProps> = ({
               type="button"
               onClick={handlePublish}
               disabled={isPublishing}
-              className="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs px-3 py-1.5 rounded-xl shadow-xs flex items-center gap-1.5 shrink-0 transition-all disabled:opacity-60 cursor-pointer"
+              className="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs px-3 py-1.5 rounded-xl shadow-sm flex items-center gap-1.5 shrink-0 transition-all disabled:opacity-60 cursor-pointer"
             >
               <Send size={12} className={isPublishing ? 'animate-pulse' : ''} />
               <span>{isPublishing ? 'Pubblico...' : 'Pubblica'}</span>
@@ -434,7 +444,7 @@ export const MobileDayView: React.FC<MobileDayViewProps> = ({
           {isManagerMode && onOpenGenerateModal && (
             <button
               onClick={onOpenGenerateModal}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-nicora-orange hover:bg-nicora-orange-hover text-white shadow-xs font-bold text-xs active:scale-95 transition-all"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-nicora-orange hover:bg-nicora-orange-hover text-white shadow-sm font-bold text-xs active:scale-95 transition-all"
             >
               <Zap size={15} />
               <span>Genera Bozza Turni</span>
@@ -478,7 +488,7 @@ export const MobileDayView: React.FC<MobileDayViewProps> = ({
           >
             <div className="flex items-start gap-2.5">
               <div
-                className={`w-7 h-7 rounded-full text-white flex items-center justify-center flex-shrink-0 shadow-xs mt-0.5 ${
+                className={`w-7 h-7 rounded-full text-white flex items-center justify-center flex-shrink-0 shadow-sm mt-0.5 ${
                   currentGap.severity === 'critical' ? 'bg-[#ba1a1a]' : 'bg-amber-500'
                 }`}
               >
@@ -532,7 +542,7 @@ export const MobileDayView: React.FC<MobileDayViewProps> = ({
                   type="button"
                   onClick={() => handleIgnoreGap(currentGap.id)}
                   title={`Ignora solo ${currentGap.department} del ${currentGap.dayMeta.dayShort} (${currentGap.startMissing}–${currentGap.endMissing})`}
-                  className="px-3 py-1.5 rounded-xl border border-neutral-300 bg-white/90 hover:bg-white text-neutral-700 text-xs font-semibold active:scale-95 transition-all shadow-xs"
+                  className="px-3 py-1.5 rounded-xl border border-neutral-300 bg-white/90 hover:bg-white text-neutral-700 text-xs font-semibold active:scale-95 transition-all shadow-sm"
                 >
                   Ignora questo presidio
                 </button>
@@ -540,7 +550,7 @@ export const MobileDayView: React.FC<MobileDayViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsWizardOpen(true)}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-white shadow-xs text-xs font-semibold active:scale-95 transition-all ${
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-white shadow-sm text-xs font-semibold active:scale-95 transition-all ${
                     hasActiveCritical
                       ? 'bg-nicora-orange hover:bg-nicora-orange-hover'
                       : 'bg-amber-600 hover:bg-amber-700'
@@ -556,6 +566,7 @@ export const MobileDayView: React.FC<MobileDayViewProps> = ({
 
         {/* --- BANNER INFORMATIVO COPERTURA MESE (quando la settimana è OK ma il mese ha criticità) --- */}
         {isManagerMode &&
+          !isEmptyPeriod &&
           activeGaps.length === 0 &&
           monthCoverage &&
           monthCoverage.totalGapsCount > 0 &&
@@ -563,7 +574,7 @@ export const MobileDayView: React.FC<MobileDayViewProps> = ({
           onJumpToDate && (
             <div className="bg-amber-50/80 border border-amber-200/90 rounded-2xl p-3.5 shadow-sm space-y-2 relative overflow-hidden animate-in fade-in">
               <div className="flex items-start gap-2.5">
-                <div className="w-7 h-7 rounded-full bg-amber-500 text-white flex items-center justify-center flex-shrink-0 shadow-xs mt-0.5">
+                <div className="w-7 h-7 rounded-full bg-amber-500 text-white flex items-center justify-center flex-shrink-0 shadow-sm mt-0.5">
                   <Info size={15} />
                 </div>
                 <div className="flex-1 min-w-0">
@@ -583,7 +594,7 @@ export const MobileDayView: React.FC<MobileDayViewProps> = ({
                 <button
                   type="button"
                   onClick={() => monthCoverage.firstGapDateStr && onJumpToDate(monthCoverage.firstGapDateStr)}
-                  className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold active:scale-95 transition-all shadow-xs flex items-center gap-1.5"
+                  className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold active:scale-95 transition-all shadow-sm flex items-center gap-1.5"
                 >
                   <span>Vai alla settimana scoperta ({formatItalianDate(monthCoverage.firstGapDateStr!)})</span>
                   <ArrowRight size={13} />
@@ -628,7 +639,7 @@ export const MobileDayView: React.FC<MobileDayViewProps> = ({
                   }`}
                 >
                   <span
-                    className={`text-[9px] font-extrabold uppercase ${
+                    className={`text-[9px] font-bold uppercase ${
                       isSelected
                         ? 'text-white/80'
                         : day.isToday
@@ -639,7 +650,7 @@ export const MobileDayView: React.FC<MobileDayViewProps> = ({
                     {day.isToday && !isSelected ? 'OGGI' : day.dayShort}
                   </span>
                   <span
-                    className={`text-sm font-black my-0.5 ${
+                    className={`text-sm font-bold my-0.5 ${
                       isSelected ? 'text-white' : day.isToday ? 'text-nicora-orange' : 'text-neutral-800'
                     }`}
                   >
@@ -671,9 +682,11 @@ export const MobileDayView: React.FC<MobileDayViewProps> = ({
                       }
                     />
                     {day.isMerchandiseArrival && (
-                      <span className="text-[8px]" title="Arrivo Merci">
-                        🚚
-                      </span>
+                      <Truck
+                        size={10}
+                        className={isSelected ? 'text-white/80' : 'text-sky-600'}
+                        aria-label="Arrivo merci"
+                      />
                     )}
                   </div>
                 </button>
@@ -704,13 +717,13 @@ export const MobileDayView: React.FC<MobileDayViewProps> = ({
               onClick={() => setSelectedDeptFilter('all')}
               className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all flex items-center gap-1.5 ${
                 selectedDeptFilter === 'all'
-                  ? 'bg-nicora-teal-dark text-white shadow-xs'
+                  ? 'bg-nicora-teal-dark text-white shadow-sm'
                   : 'bg-white text-neutral-600 border border-nicora-sage-border hover:bg-neutral-50'
               }`}
             >
               <span>Tutti</span>
               <span
-                className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${
+                className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
                   selectedDeptFilter === 'all' ? 'bg-white/20 text-white' : 'bg-neutral-100 text-neutral-600'
                 }`}
               >
@@ -729,13 +742,13 @@ export const MobileDayView: React.FC<MobileDayViewProps> = ({
                   onClick={() => setSelectedDeptFilter(dept)}
                   className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all border flex items-center gap-1.5 ${
                     isSelected
-                      ? `${theme.badgeBg} shadow-xs ring-2 ring-current/20`
+                      ? `${theme.badgeBg} shadow-sm ring-2 ring-current/20`
                       : 'bg-white text-neutral-600 border-nicora-sage-border hover:bg-neutral-50'
                   }`}
                 >
                   <span>{dept}</span>
                   <span
-                    className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${
+                    className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
                       isSelected ? 'bg-black/10' : 'bg-neutral-100 text-neutral-500'
                     }`}
                   >
@@ -799,7 +812,7 @@ export const MobileDayView: React.FC<MobileDayViewProps> = ({
                     {/* Lato Sinistro: Avatar Circolare & Info */}
                     <div className="flex items-center gap-3 min-w-0">
                       <div
-                        className={`w-10 h-10 rounded-full flex items-center justify-center font-serif font-bold text-base flex-shrink-0 shadow-2xs ${theme.bgAvatar} ${theme.textAvatar}`}
+                        className={`w-10 h-10 rounded-full flex items-center justify-center font-serif font-bold text-base flex-shrink-0 shadow-subtle ${theme.bgAvatar} ${theme.textAvatar}`}
                       >
                         {emp.name.charAt(0).toUpperCase()}
                       </div>
@@ -810,18 +823,18 @@ export const MobileDayView: React.FC<MobileDayViewProps> = ({
                             {emp.name}
                           </span>
                           {emp.isManager && (
-                            <span className="px-1.5 py-0.2 rounded bg-nicora-teal-light text-nicora-teal text-[9px] font-black uppercase">
+                            <span className="px-1.5 py-0.5 rounded bg-nicora-teal-light text-nicora-teal text-[9px] font-bold uppercase">
                               Resp.
                             </span>
                           )}
                           {emp.contractHours && emp.contractHours < 40 && (
-                            <span className="px-1.5 py-0.2 rounded bg-neutral-100 text-neutral-600 text-[9px] font-bold">
+                            <span className="px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-600 text-[9px] font-bold">
                               Part-Time ({emp.contractHours}h)
                             </span>
                           )}
                           {shift?.isCustomHours && (
                             <span
-                              className="bg-amber-100 text-amber-900 border border-amber-300 text-[9px] font-black px-1.5 py-0.2 rounded-full flex items-center gap-0.5"
+                              className="bg-amber-100 text-amber-900 border border-amber-300 text-[9px] font-bold px-1.5 py-0.5 rounded-full flex items-center gap-0.5"
                               title="Orario Concordato / Modificato"
                             >
                               <Sparkles size={9} className="text-amber-600" />
@@ -859,16 +872,18 @@ export const MobileDayView: React.FC<MobileDayViewProps> = ({
                           <span>Riposo</span>
                         </span>
                       ) : isFerie ? (
-                        <span className="inline-flex items-center gap-1 bg-purple-100 text-purple-800 text-[11px] font-bold px-2.5 py-1 rounded-xl border border-purple-200">
-                          🌴 Ferie
+                        <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-xl ${SHIFT_STATUS_THEME.ferie.pill}`}>
+                          <Palmtree size={12} />
+                          <span>Ferie</span>
                         </span>
                       ) : isMalattia ? (
-                        <span className="inline-flex items-center gap-1 bg-rose-100 text-rose-800 text-[11px] font-bold px-2.5 py-1 rounded-xl border border-rose-200">
-                          🏥 Malattia
+                        <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-xl ${SHIFT_STATUS_THEME.malattia.pill}`}>
+                          <Stethoscope size={12} />
+                          <span>Malattia</span>
                         </span>
                       ) : (
                         <span
-                          className={`font-black text-xs px-2.5 py-0.5 rounded-lg border shadow-2xs ${shiftStyle.bg} ${shiftStyle.text} ${shiftStyle.border}`}
+                          className={`font-bold text-xs px-2.5 py-0.5 rounded-lg border shadow-subtle ${shiftStyle.bg} ${shiftStyle.text} ${shiftStyle.border}`}
                         >
                           {shift.startTime || '08:30'} — {shift.endTime || '19:30'}
                         </span>
@@ -904,6 +919,8 @@ export const MobileDayView: React.FC<MobileDayViewProps> = ({
             })
           )}
         </div>
+        </>
+        )}
 
       </div>
 

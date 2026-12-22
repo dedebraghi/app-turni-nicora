@@ -48,9 +48,11 @@ export default {
         'full': '9999px',
       },
       boxShadow: {
+        'subtle': '0 1px 2px 0 rgba(0, 47, 50, 0.05)',
         'clean': '0 2px 6px -1px rgba(10, 71, 75, 0.04), 0 8px 24px -4px rgba(10, 71, 75, 0.06)',
         'elevated': '0 8px 24px -4px rgba(10, 71, 75, 0.08), 0 2px 6px -1px rgba(10, 71, 75, 0.04)',
         'modal': '0 20px 35px -8px rgba(10, 71, 75, 0.14)',
+        'dock': '0 14px 34px -8px rgba(0, 47, 50, 0.38), 0 2px 8px -2px rgba(0, 47, 50, 0.2)',
       },
       spacing: {
         'safe-top': 'env(safe-area-inset-top, 0px)',

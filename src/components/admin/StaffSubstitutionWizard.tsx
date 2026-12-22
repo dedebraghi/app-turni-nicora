@@ -168,15 +168,15 @@ export const StaffSubstitutionWizard: React.FC<StaffSubstitutionWizardProps> = (
       key={cand.employee.id}
       className={`p-3 rounded-2xl border transition-all flex items-center justify-between gap-3 ${
         cand.type === 'at_rest' && isTop
-          ? 'bg-emerald-50/60 border-emerald-300 ring-1 ring-emerald-200 shadow-xs'
+          ? 'bg-emerald-50/60 border-emerald-300 ring-1 ring-emerald-200 shadow-sm'
           : cand.type === 'extension'
-          ? 'bg-amber-50/50 border-amber-200 hover:border-amber-300 shadow-xs'
-          : 'bg-white border-neutral-200 hover:border-neutral-300 shadow-xs'
+          ? 'bg-amber-50/50 border-amber-200 hover:border-amber-300 shadow-sm'
+          : 'bg-white border-neutral-200 hover:border-neutral-300 shadow-sm'
       }`}
     >
       <div className="flex items-center gap-2.5 min-w-0">
         <div
-          className="w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-xs shadow-xs flex-shrink-0"
+          className="w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-xs shadow-sm flex-shrink-0"
           style={{ backgroundColor: cand.employee.color || '#2d6a4f' }}
         >
           {cand.employee.avatar || cand.employee.name.slice(0, 2).toUpperCase()}
@@ -187,17 +187,17 @@ export const StaffSubstitutionWizard: React.FC<StaffSubstitutionWizardProps> = (
               {cand.employee.name}
             </span>
             {cand.type === 'at_rest' ? (
-              <span className="px-1.5 py-0.2 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-200 text-[9px] font-black uppercase">
+              <span className="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-200 text-[9px] font-bold uppercase">
                 A Riposo
               </span>
             ) : (
-              <span className="px-1.5 py-0.2 rounded-md bg-amber-100 text-amber-900 border border-amber-300 text-[9px] font-black uppercase flex items-center gap-0.5">
+              <span className="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 text-[9px] font-bold uppercase flex items-center gap-0.5">
                 <Sparkles size={8} />
                 <span>Estensione (+{cand.extraHours}h)</span>
               </span>
             )}
             {cand.isMobile && (
-              <span className="px-1.5 py-0.2 rounded-md bg-sky-100 text-sky-800 text-[9px] font-bold">
+              <span className="px-1.5 py-0.5 rounded-md bg-sky-100 text-sky-800 text-[9px] font-bold">
                 Jolly Mobile
               </span>
             )}
@@ -215,7 +215,7 @@ export const StaffSubstitutionWizard: React.FC<StaffSubstitutionWizardProps> = (
 
       <button
         onClick={() => handleSelectCandidate(cand)}
-        className={`text-white text-[11px] font-bold px-3 py-1.5 rounded-xl shadow-xs flex items-center gap-1 flex-shrink-0 active:scale-95 transition-all ${
+        className={`text-white text-[11px] font-bold px-3 py-1.5 rounded-xl shadow-sm flex items-center gap-1 flex-shrink-0 active:scale-95 transition-all ${
           cand.type === 'at_rest'
             ? 'bg-nicora-orange hover:bg-nicora-orange-hover'
             : 'bg-amber-600 hover:bg-amber-700'
@@ -228,7 +228,7 @@ export const StaffSubstitutionWizard: React.FC<StaffSubstitutionWizardProps> = (
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4 animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-4 animate-in fade-in duration-150">
       <div className="w-full max-w-lg bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] animate-in zoom-in-95 duration-150">
         
         {/* Header */}
@@ -304,7 +304,7 @@ export const StaffSubstitutionWizard: React.FC<StaffSubstitutionWizardProps> = (
             <div className="space-y-4">
               
               {/* Scheda Scopertura Corrente */}
-              <div className={`p-4 rounded-2xl border shadow-xs space-y-2.5 ${deptTheme.bg} ${deptTheme.border}`}>
+              <div className={`p-4 rounded-2xl border shadow-sm space-y-2.5 ${deptTheme.bg} ${deptTheme.border}`}>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
                     <Clock size={16} className={currentGap.severity === 'critical' ? 'text-rose-600' : 'text-amber-600'} />

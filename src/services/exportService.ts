@@ -137,7 +137,7 @@ export const printWeeklyBoard = ({
         }
         .subtitle {
           font-size: 12px;
-          color: #E75113;
+          color: #ea580c;
           font-weight: bold;
           margin-top: 2px;
         }
@@ -734,7 +734,7 @@ export const printMonthlyReport = (
         }
         .subtitle {
           font-size: 12px;
-          color: #E75113;
+          color: #ea580c;
           font-weight: bold;
           margin-top: 2px;
         }
@@ -808,7 +808,7 @@ export const printMonthlyReport = (
         }
         .mobile-tag {
           font-size: 8.5px;
-          color: #E75113;
+          color: #ea580c;
           font-weight: bold;
           display: block;
         }

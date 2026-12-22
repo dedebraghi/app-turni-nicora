@@ -69,7 +69,7 @@ export const EmergencyModal: React.FC<EmergencyModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4 animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-4 animate-in fade-in duration-150">
       <div className="w-full max-w-lg bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-150">
         
         {/* Header */}
@@ -79,7 +79,7 @@ export const EmergencyModal: React.FC<EmergencyModalProps> = ({
               <ShieldAlert size={20} />
             </div>
             <div>
-              <h3 className="font-black text-base sm:text-lg leading-tight">
+              <h3 className="font-bold text-base sm:text-lg leading-tight">
                 Gestione Emergenza & Sostituzioni Improvvise
               </h3>
               <p className="text-xs text-rose-100">
@@ -103,7 +103,7 @@ export const EmergencyModal: React.FC<EmergencyModalProps> = ({
             <div className="bg-emerald-100 border border-emerald-300 rounded-2xl p-4 flex items-center gap-3 text-emerald-900 animate-in fade-in">
               <CheckCircle2 size={20} className="text-emerald-700 flex-shrink-0" />
               <div>
-                <p className="font-extrabold text-sm">Sostituzione Assegnata!</p>
+                <p className="font-bold text-sm">Sostituzione Assegnata!</p>
                 <p className="text-xs text-emerald-800">Il turno è stato aggiornato e la cassa/reparto è garantita.</p>
               </div>
             </div>
@@ -115,7 +115,7 @@ export const EmergencyModal: React.FC<EmergencyModalProps> = ({
               <label className="block font-bold text-neutral-700 mb-1 flex items-center justify-between">
                 <span>Data dell'imprevisto / assenza:</span>
                 {selectedShiftDate && (
-                  <span className="text-[11px] text-nicora-teal font-extrabold">{formatItalianDate(selectedShiftDate)}</span>
+                  <span className="text-[11px] text-nicora-teal font-bold">{formatItalianDate(selectedShiftDate)}</span>
                 )}
               </label>
               <input
@@ -155,11 +155,11 @@ export const EmergencyModal: React.FC<EmergencyModalProps> = ({
                   key={dept}
                   type="button"
                   onClick={() => setTargetDepartment(dept)}
-                  className={`py-2 px-1 rounded-xl font-extrabold text-[11px] border transition-all text-center truncate ${
+                  className={`py-2 px-1 rounded-xl font-bold text-[11px] border transition-all text-center truncate ${
                     targetDepartment === dept
                       ? dept === 'Cassa'
-                        ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
-                        : 'bg-nicora-teal text-white border-nicora-teal shadow-xs'
+                        ? 'bg-rose-600 text-white border-rose-600 shadow-sm'
+                        : 'bg-nicora-teal text-white border-nicora-teal shadow-sm'
                       : 'bg-neutral-50 text-neutral-700 border-nicora-border hover:bg-neutral-100'
                   }`}
                 >
@@ -172,7 +172,7 @@ export const EmergencyModal: React.FC<EmergencyModalProps> = ({
           {/* Lista Candidati Suggeriti dall'Algoritmo */}
           <div className="space-y-2">
             <div className="flex items-center justify-between px-1">
-              <span className="font-extrabold uppercase tracking-wider text-neutral-700 flex items-center gap-1 text-[11px]">
+              <span className="font-bold uppercase tracking-wider text-neutral-700 flex items-center gap-1 text-[11px]">
                 <Sparkles size={14} className="text-amber-500" />
                 Candidati Sostituti Suggeriti (per competenza {targetDepartment}):
               </span>
@@ -205,11 +205,11 @@ export const EmergencyModal: React.FC<EmergencyModalProps> = ({
 
                       <div>
                         <div className="flex items-center gap-1.5">
-                          <span className="font-extrabold text-sm text-nicora-title">
+                          <span className="font-bold text-sm text-nicora-title">
                             {emp.name}
                           </span>
                           {isTopPick && (
-                            <span className="text-[9px] bg-emerald-600 text-white font-black px-1.5 py-0.2 rounded-full uppercase">
+                            <span className="text-[9px] bg-emerald-600 text-white font-bold px-1.5 py-0.5 rounded-full uppercase">
                               Consigliato
                             </span>
                           )}
@@ -224,7 +224,7 @@ export const EmergencyModal: React.FC<EmergencyModalProps> = ({
                     <button
                       type="button"
                       onClick={() => handleConfirmReplacement(emp.id)}
-                      className={`px-3 py-2 rounded-xl font-bold text-xs shadow-xs flex items-center gap-1.5 transition-transform active:scale-95 flex-shrink-0 ${
+                      className={`px-3 py-2 rounded-xl font-bold text-xs shadow-sm flex items-center gap-1.5 transition-transform active:scale-95 flex-shrink-0 ${
                         isTopPick
                           ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
                           : 'bg-nicora-orange hover:bg-nicora-orange-hover text-white'

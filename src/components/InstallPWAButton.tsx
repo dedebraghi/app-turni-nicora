@@ -122,19 +122,19 @@ export const InstallPWAButton: React.FC<InstallPWAButtonProps> = ({
         type="button"
         onClick={handleInstallClick}
         title="Installa App sul tuo dispositivo (PC / Android / iOS)"
-        className={`flex items-center gap-1.5 bg-gradient-to-r from-nicora-orange to-orange-600 hover:from-nicora-orange-hover hover:to-orange-700 text-white font-extrabold rounded-xl shadow-xs transition-transform active:scale-95 touch-manipulation cursor-pointer border border-white/25 ${
+        className={`flex items-center gap-1.5 bg-nicora-orange hover:bg-nicora-orange-hover text-white font-bold rounded-xl shadow-sm transition-all active:scale-95 touch-manipulation cursor-pointer border border-white/15 ${
           variant === 'compact'
             ? 'px-2.5 py-1 text-[11px]'
-            : 'px-3 py-1.5 text-xs min-h-[34px]'
+            : 'px-3 py-2 text-xs min-h-[36px]'
         } ${className}`}
       >
-        <Download size={variant === 'compact' ? 13 : 15} className="shrink-0 animate-bounce" />
+        <Download size={variant === 'compact' ? 13 : 15} className="shrink-0" />
         <span>Installa App</span>
       </button>
 
       {/* Modale con istruzioni complete per PC, Android e iOS */}
       {showGuideModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-xs p-3 sm:p-4 pt-safe pb-safe animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-4 pt-safe pb-safe animate-in fade-in duration-200">
           <div
             className="fixed inset-0 -z-10"
             onClick={() => setShowGuideModal(false)}
@@ -168,7 +168,7 @@ export const InstallPWAButton: React.FC<InstallPWAButtonProps> = ({
                   onClick={() => setSelectedTab('desktop')}
                   className={`flex items-center justify-center gap-1 py-2 px-1 rounded-lg transition-all text-[11px] sm:text-xs ${
                     selectedTab === 'desktop'
-                      ? 'bg-white text-nicora-teal-dark shadow-xs'
+                      ? 'bg-white text-nicora-teal-dark shadow-sm'
                       : 'hover:text-neutral-900'
                   }`}
                 >
@@ -180,7 +180,7 @@ export const InstallPWAButton: React.FC<InstallPWAButtonProps> = ({
                   onClick={() => setSelectedTab('ios')}
                   className={`flex items-center justify-center gap-1 py-2 px-1 rounded-lg transition-all text-[11px] sm:text-xs ${
                     selectedTab === 'ios'
-                      ? 'bg-white text-nicora-teal-dark shadow-xs'
+                      ? 'bg-white text-nicora-teal-dark shadow-sm'
                       : 'hover:text-neutral-900'
                   }`}
                 >
@@ -192,7 +192,7 @@ export const InstallPWAButton: React.FC<InstallPWAButtonProps> = ({
                   onClick={() => setSelectedTab('android')}
                   className={`flex items-center justify-center gap-1 py-2 px-1 rounded-lg transition-all text-[11px] sm:text-xs ${
                     selectedTab === 'android'
-                      ? 'bg-white text-nicora-teal-dark shadow-xs'
+                      ? 'bg-white text-nicora-teal-dark shadow-sm'
                       : 'hover:text-neutral-900'
                   }`}
                 >
@@ -341,7 +341,7 @@ export const InstallPWAButton: React.FC<InstallPWAButtonProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowGuideModal(false)}
-                  className="w-full flex items-center justify-center gap-1.5 py-2.5 bg-nicora-teal hover:bg-nicora-teal-hover active:scale-95 text-white text-xs font-bold rounded-xl shadow-xs transition-transform cursor-pointer"
+                  className="w-full flex items-center justify-center gap-1.5 py-2.5 bg-nicora-teal hover:bg-nicora-teal-hover active:scale-95 text-white text-xs font-bold rounded-xl shadow-sm transition-transform cursor-pointer"
                 >
                   <CheckCircle2 size={16} />
                   <span>Ho capito</span>

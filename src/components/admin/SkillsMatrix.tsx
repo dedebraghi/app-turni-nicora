@@ -57,7 +57,7 @@ export const SkillsMatrix: React.FC<SkillsMatrixProps> = ({
   };
 
   const getScoreBadgeClass = (score: number) => {
-    if (score >= 8) return 'bg-emerald-100 text-emerald-800 border-emerald-300 font-black';
+    if (score >= 8) return 'bg-emerald-100 text-emerald-800 border-emerald-300 font-bold';
     if (score >= 5) return 'bg-amber-100 text-amber-800 border-amber-300 font-bold';
     return 'bg-neutral-100 text-neutral-600 border-neutral-200 font-medium';
   };
@@ -77,7 +77,7 @@ export const SkillsMatrix: React.FC<SkillsMatrixProps> = ({
               <Award size={18} />
             </div>
             <div>
-              <h3 className="font-black text-sm sm:text-base text-nicora-title">
+              <h3 className="font-bold text-sm sm:text-base text-nicora-title">
                 Matrice delle Competenze Reparti (Punteggio 1–10)
               </h3>
               <p className="text-xs text-neutral-500">
@@ -131,11 +131,11 @@ export const SkillsMatrix: React.FC<SkillsMatrixProps> = ({
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <span className="w-8 h-8 rounded-xl bg-nicora-teal-light text-nicora-teal font-black text-xs flex items-center justify-center border border-nicora-teal-border/40">
+                  <span className="w-8 h-8 rounded-xl bg-nicora-teal-light text-nicora-teal font-bold text-xs flex items-center justify-center border border-nicora-teal-border/40">
                     {emp.avatar}
                   </span>
                   <div>
-                    <span className="font-extrabold text-sm text-nicora-title">{emp.name}</span>
+                    <span className="font-bold text-sm text-nicora-title">{emp.name}</span>
                     <span className="text-xs text-neutral-400 ml-2">
                       (Reparto primario: <strong className="text-nicora-teal">{computePrimaryRole(currentScores, emp.locationId, emp.id, emp.name)}</strong>)
                     </span>
@@ -149,7 +149,7 @@ export const SkillsMatrix: React.FC<SkillsMatrixProps> = ({
                     </span>
                   )}
                   {emp.isMobile && (
-                    <span className="text-[10px] bg-purple-100 text-purple-800 font-bold px-2 py-0.5 rounded-full border border-purple-200">
+                    <span className="text-[10px] bg-sky-100 text-sky-800 font-bold px-2 py-0.5 rounded-full border border-sky-200">
                       {emp.locationId === locationId ? 'Mobile' : `Trasferta (${emp.locationId === 'gazzada' ? 'Gazzada' : 'Varese'})`}
                     </span>
                   )}
@@ -166,7 +166,7 @@ export const SkillsMatrix: React.FC<SkillsMatrixProps> = ({
                       key={dept}
                       className="bg-neutral-50 rounded-xl p-2 border border-nicora-border flex flex-col items-center justify-between"
                     >
-                      <span className="text-[10px] font-extrabold text-neutral-700 truncate w-full" title={dept}>
+                      <span className="text-[10px] font-bold text-neutral-700 truncate w-full" title={dept}>
                         {dept === 'Serra Calda' ? 'S. Calda' : dept === 'Serra Fredda' ? 'S. Fredda' : dept === 'Area Tecnica' ? 'Area Tec.' : dept}
                       </span>
 
@@ -174,19 +174,19 @@ export const SkillsMatrix: React.FC<SkillsMatrixProps> = ({
                         <button
                           type="button"
                           onClick={() => handleScoreChange(emp.id, dept, score - 1)}
-                          className="w-6 h-6 rounded-lg bg-white border border-neutral-300 hover:bg-neutral-100 text-xs font-bold text-neutral-700 flex items-center justify-center active:scale-90 shadow-xs"
+                          className="w-6 h-6 rounded-lg bg-white border border-neutral-300 hover:bg-neutral-100 text-xs font-bold text-neutral-700 flex items-center justify-center active:scale-90 shadow-sm"
                         >
                           -
                         </button>
 
-                        <span className={`w-7 h-7 rounded-lg border flex items-center justify-center text-xs font-black shadow-xs ${getScoreBadgeClass(score)}`}>
+                        <span className={`w-7 h-7 rounded-lg border flex items-center justify-center text-xs font-bold shadow-sm ${getScoreBadgeClass(score)}`}>
                           {score}
                         </span>
 
                         <button
                           type="button"
                           onClick={() => handleScoreChange(emp.id, dept, score + 1)}
-                          className="w-6 h-6 rounded-lg bg-white border border-neutral-300 hover:bg-neutral-100 text-xs font-bold text-neutral-700 flex items-center justify-center active:scale-90 shadow-xs"
+                          className="w-6 h-6 rounded-lg bg-white border border-neutral-300 hover:bg-neutral-100 text-xs font-bold text-neutral-700 flex items-center justify-center active:scale-90 shadow-sm"
                         >
                           +
                         </button>
@@ -207,7 +207,7 @@ export const SkillsMatrix: React.FC<SkillsMatrixProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4 animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-4 animate-in fade-in duration-150">
       <div className="w-full max-w-2xl bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] animate-in zoom-in-95 duration-150">
         
         {/* Header */}
@@ -217,7 +217,7 @@ export const SkillsMatrix: React.FC<SkillsMatrixProps> = ({
               <Award size={18} />
             </div>
             <div>
-              <h3 className="font-black text-base sm:text-lg leading-tight">
+              <h3 className="font-bold text-base sm:text-lg leading-tight">
                 Matrice delle Competenze
               </h3>
               <p className="text-xs text-nicora-teal-light/80 capitalize">
@@ -252,7 +252,7 @@ export const SkillsMatrix: React.FC<SkillsMatrixProps> = ({
             type="button"
             onClick={handleSaveAll}
             disabled={!hasChanges}
-            className={`px-5 py-2.5 rounded-xl text-xs font-bold shadow-xs flex items-center gap-1.5 transition-all ${
+            className={`px-5 py-2.5 rounded-xl text-xs font-bold shadow-sm flex items-center gap-1.5 transition-all ${
               hasChanges
                 ? 'bg-nicora-orange hover:bg-nicora-orange-hover text-white active:scale-95'
                 : 'bg-neutral-200 text-neutral-400 cursor-not-allowed'

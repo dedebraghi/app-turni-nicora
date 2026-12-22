@@ -47,7 +47,7 @@ export const PrintExportModal: React.FC<PrintExportModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4 animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-4 animate-in fade-in duration-150">
       <div className="w-full max-w-xl bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-150">
         
         {/* Header */}
@@ -57,7 +57,7 @@ export const PrintExportModal: React.FC<PrintExportModalProps> = ({
               <Share2 size={18} />
             </div>
             <div>
-              <h3 className="font-black text-base sm:text-lg leading-tight">
+              <h3 className="font-bold text-base sm:text-lg leading-tight">
                 Condivisione & Stampa Tabellone Turni
               </h3>
               <p className="text-xs text-nicora-teal-light/85">
@@ -86,7 +86,7 @@ export const PrintExportModal: React.FC<PrintExportModalProps> = ({
                 <div className="w-9 h-9 rounded-xl bg-nicora-teal-light text-nicora-teal flex items-center justify-center mb-2">
                   <Printer size={18} />
                 </div>
-                <h4 className="font-extrabold text-sm text-nicora-title">
+                <h4 className="font-bold text-sm text-nicora-title">
                   Stampa per la Bacheca
                 </h4>
                 <p className="text-neutral-500 text-[11px] mt-1 leading-snug">
@@ -97,7 +97,7 @@ export const PrintExportModal: React.FC<PrintExportModalProps> = ({
               <button
                 type="button"
                 onClick={handlePrint}
-                className="w-full bg-nicora-teal hover:bg-nicora-teal-hover text-white font-bold py-2.5 rounded-xl shadow-xs flex items-center justify-center gap-2 active:scale-95 transition-transform"
+                className="w-full bg-nicora-teal hover:bg-nicora-teal-hover text-white font-bold py-2.5 rounded-xl shadow-sm flex items-center justify-center gap-2 active:scale-95 transition-transform"
               >
                 <Printer size={15} />
                 <span>Apri e Stampa A4</span>
@@ -110,7 +110,7 @@ export const PrintExportModal: React.FC<PrintExportModalProps> = ({
                 <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center mb-2">
                   <Share2 size={18} />
                 </div>
-                <h4 className="font-extrabold text-sm text-emerald-950">
+                <h4 className="font-bold text-sm text-emerald-950">
                   Gruppo WhatsApp Negozio
                 </h4>
                 <p className="text-emerald-800 text-[11px] mt-1 leading-snug">
@@ -121,7 +121,7 @@ export const PrintExportModal: React.FC<PrintExportModalProps> = ({
               <button
                 type="button"
                 onClick={handleCopy}
-                className="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 rounded-xl shadow-xs flex items-center justify-center gap-2 active:scale-95 transition-transform"
+                className="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 rounded-xl shadow-sm flex items-center justify-center gap-2 active:scale-95 transition-transform"
               >
                 {copied ? <Check size={15} /> : <Copy size={15} />}
                 <span>{copied ? 'Testo Copiato!' : 'Copia per WhatsApp'}</span>

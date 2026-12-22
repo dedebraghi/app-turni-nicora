@@ -160,193 +160,172 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
 
   return (
     <>
-      <header className="fixed top-0 inset-x-0 z-40 bg-[#f2fcf7]/95 backdrop-blur-xl shadow-[0_4px_20px_-4px_rgba(10,71,75,0.06)] border-b border-[#e2e8e4]/60 pt-safe">
-        <div className="px-4 pt-2.5 pb-2 flex flex-col gap-2">
-          {/* Riga 1: Logo & Brand + Utente loggato con menu profilo */}
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <NicoraLogo size={32} variant="icon" />
-              <div className="flex flex-col min-w-0">
-                <span className="text-[10px] text-[#a73a00] font-bold uppercase tracking-widest leading-none truncate">
-                  ATELIER BOTANICO &amp; VIVAI
-                </span>
-                <span className="font-serif text-xl font-bold text-[#0a474b] leading-tight truncate">
-                  {title}
-                </span>
-              </div>
-            </div>
+      <header className="fixed top-0 inset-x-0 z-40 bg-nicora-teal-dark/95 backdrop-blur-xl text-white shadow-clean border-b border-white/10 pt-safe">
+        <div className="h-14 px-3.5 flex items-center justify-between gap-2">
+          {/* Sinistra: Logo bianco compatto */}
+          <div className="flex items-center flex-shrink-0" aria-label={title}>
+            <NicoraLogo size={26} variant="white" />
+          </div>
 
-            {/* Tasto Aggiorna & Profilo Utente */}
-            <div className="flex items-center gap-2 flex-shrink-0">
-              {onRefreshShifts && (
-                <button
-                  type="button"
-                  onClick={handleRefresh}
-                  disabled={isRefreshing}
-                  className="w-8 h-8 rounded-full bg-neutral-100 hover:bg-neutral-200 active:scale-95 text-[#0a474b] flex items-center justify-center transition-all border border-[#e2e8e4] disabled:opacity-60 cursor-pointer shadow-2xs"
-                  title="Sincronizza e aggiorna i turni dal server"
-                >
-                  <RefreshCw size={14} className={isRefreshing ? 'animate-spin text-nicora-orange' : 'text-[#0a474b]'} />
-                </button>
-              )}
+          {/* Centro: Switcher Sedi compatto unificato col desktop */}
+          <div className="inline-flex items-center p-0.5 rounded-full bg-black/25 border border-white/10">
+            <button
+              type="button"
+              onClick={() => onChangeLocation?.('gazzada')}
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all min-h-[32px] cursor-pointer ${
+                activeLocation === 'gazzada'
+                  ? 'bg-nicora-orange text-white shadow-sm'
+                  : 'text-white/70 hover:text-white'
+              }`}
+            >
+              Gazzada
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeLocation?.('varese')}
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all min-h-[32px] cursor-pointer ${
+                activeLocation === 'varese'
+                  ? 'bg-nicora-orange text-white shadow-sm'
+                  : 'text-white/70 hover:text-white'
+              }`}
+            >
+              Varese
+            </button>
+          </div>
 
-              {/* Profilo Utente con dropdown di logout e cambio PIN/Password */}
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
-                  className="flex items-center gap-2 text-left focus:outline-none active:opacity-80 transition-opacity"
-                  title="Profilo e opzioni sessione"
-                >
-                  <div className="flex flex-col items-end text-right">
-                    <span className="text-xs font-bold text-neutral-900 leading-tight">
-                      {employee?.name || 'Sabrina'}
-                    </span>
-                    <span className="text-[10px] text-neutral-500 leading-none">
-                      {isManagerAccount ? 'Responsabile' : employee?.role ? `Rep. ${employee.role}` : 'Rep. Cassa'}
-                    </span>
-                  </div>
-                  <div className="w-8 h-8 rounded-full bg-[#002f32] flex items-center justify-center text-white font-serif font-bold text-xs shadow-xs ring-2 ring-transparent active:ring-[#a73a00]">
-                    {employee?.name?.charAt(0) || 'S'}
-                  </div>
-                </button>
+          {/* Destra: Tasto Aggiorna & Avatar Profilo */}
+          <div className="flex items-center gap-1.5 flex-shrink-0">
+            {onRefreshShifts && (
+              <button
+                type="button"
+                onClick={handleRefresh}
+                disabled={isRefreshing}
+                className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/15 active:scale-95 text-white flex items-center justify-center transition-all border border-white/10 disabled:opacity-60 cursor-pointer"
+                title="Sincronizza e aggiorna i turni dal server"
+                aria-label="Aggiorna turni"
+              >
+                <RefreshCw
+                  size={15}
+                  className={isRefreshing ? 'animate-spin text-nicora-orange-light' : 'text-white/90'}
+                />
+              </button>
+            )}
 
-                {/* Menu Profilo Dropdown Popup */}
-                {isProfileMenuOpen && (
-                  <>
-                    <div
-                      className="fixed inset-0 z-40 bg-black/20"
-                      onClick={() => setIsProfileMenuOpen(false)}
-                    />
-                    <div className="absolute right-0 top-11 z-50 w-56 rounded-2xl bg-white p-3.5 shadow-modal border border-[#e2e8e4] animate-in fade-in zoom-in-95 duration-150">
-                      <div className="flex items-center gap-2.5 pb-2.5 border-b border-neutral-100">
-                        <div className="w-9 h-9 rounded-full bg-[#002f32] text-white flex items-center justify-center font-serif font-bold text-sm">
-                          {employee?.name?.charAt(0) || 'S'}
-                        </div>
-                        <div className="flex flex-col min-w-0">
-                          <span className="text-xs font-bold text-neutral-900 truncate">
-                            {employee?.name || 'Sabrina'}
-                          </span>
-                          <span className="text-[10px] text-neutral-500">
-                            {isManagerAccount
-                              ? 'Direzione / Responsabile'
-                              : employee?.role
-                              ? `Reparto ${employee.role}`
-                              : 'Collaboratore'}
-                          </span>
-                          <span className="text-[9px] text-[#a73a00] font-semibold uppercase mt-0.5">
-                            {activeLocation === 'gazzada' ? 'Sede Gazzada' : 'Sede Varese'}
-                          </span>
-                        </div>
+            {/* Profilo Utente con dropdown */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
+                className="w-9 h-9 rounded-full bg-nicora-orange text-white font-bold text-xs flex items-center justify-center shadow-sm ring-2 ring-white/15 active:scale-95 transition-transform focus:outline-none cursor-pointer"
+                title="Profilo e opzioni sessione"
+                aria-label="Menu profilo"
+              >
+                {employee?.avatar || employee?.name?.slice(0, 2).toUpperCase() || 'NG'}
+              </button>
+
+              {/* Menu Profilo Dropdown Popup */}
+              {isProfileMenuOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-40 bg-black/25"
+                    onClick={() => setIsProfileMenuOpen(false)}
+                  />
+                  <div className="absolute right-0 top-11 z-50 w-60 rounded-2xl bg-white text-nicora-text p-3.5 shadow-modal border border-nicora-sage-border animate-in fade-in zoom-in-95 duration-150">
+                    <div className="flex items-center gap-2.5 pb-2.5 border-b border-neutral-100">
+                      <div className="w-9 h-9 rounded-full bg-nicora-teal-dark text-white flex items-center justify-center font-serif font-bold text-sm shrink-0">
+                        {employee?.avatar || employee?.name?.slice(0, 2).toUpperCase() || 'NG'}
                       </div>
+                      <div className="flex flex-col min-w-0">
+                        <span className="text-xs font-bold text-neutral-900 truncate">
+                          {employee?.name || 'Collaboratore'}
+                        </span>
+                        <span className="text-[11px] text-neutral-500 truncate">
+                          {isManagerAccount
+                            ? 'Direzione / Responsabile'
+                            : employee?.role
+                            ? `Reparto ${employee.role}`
+                            : 'Collaboratore'}
+                        </span>
+                        <span className="text-[10px] text-nicora-orange font-semibold uppercase mt-0.5">
+                          {activeLocation === 'gazzada' ? 'Sede Gazzada' : 'Sede Varese'}
+                        </span>
+                      </div>
+                    </div>
 
-                      <div className="pt-2 flex flex-col gap-1.5">
-                        <button
-                          type="button"
-                          onClick={handleOpenTutorialClick}
-                          className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-[#e6f0eb] hover:bg-[#d8e8e0] text-[#0a474b] text-xs font-semibold transition-colors cursor-pointer"
-                        >
-                          <HelpCircle size={14} className="text-[#0a474b]" />
-                          <span>Guida rapida all'app</span>
-                        </button>
+                    <div className="pt-2.5 flex flex-col gap-1.5">
+                      <InstallPWAButton variant="full" className="w-full justify-center" />
 
-                        <a
-                          href="/manuale_istruzioni_app_turni.pdf"
-                          download="Manuale_Istruzioni_Nicora_Garden.pdf"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={() => setIsProfileMenuOpen(false)}
-                          className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-semibold transition-colors cursor-pointer"
-                        >
-                          <FileText size={14} className="text-amber-700" />
-                          <span>Scarica istruzioni complete</span>
-                        </a>
+                      <button
+                        type="button"
+                        onClick={handleOpenTutorialClick}
+                        className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-nicora-teal-light hover:bg-nicora-teal-light/80 text-nicora-teal-dark text-xs font-semibold transition-colors cursor-pointer"
+                      >
+                        <HelpCircle size={14} className="text-nicora-teal" />
+                        <span>Guida rapida all'app</span>
+                      </button>
 
-                        {/* Opzione Modifica PIN / Password sopra a Esci */}
-                        {onSaveEmployee && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setIsProfileMenuOpen(false);
-                              handleOpenPinModal();
-                            }}
-                            className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-800 text-xs font-semibold transition-colors cursor-pointer"
-                          >
-                            <KeyRound size={14} className="text-[#a73a00]" />
-                            <span>{isOwnerAccount ? 'Modifica Password' : 'Modifica PIN'}</span>
-                          </button>
-                        )}
+                      <a
+                        href="/manuale_istruzioni_app_turni.pdf"
+                        download="Manuale_Istruzioni_Nicora_Garden.pdf"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => setIsProfileMenuOpen(false)}
+                        className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-semibold transition-colors cursor-pointer"
+                      >
+                        <FileText size={14} className="text-amber-700" />
+                        <span>Scarica istruzioni complete</span>
+                      </a>
 
-                        {/* Verifica aggiornamenti app */}
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            setIsProfileMenuOpen(false);
-                            await forceAppUpdate();
-                          }}
-                          className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-teal-50 hover:bg-teal-100 text-[#0a474b] text-xs font-semibold transition-colors cursor-pointer"
-                          title="Scarica l'ultima versione del codice mantenendo intatti login e dati"
-                        >
-                          <RefreshCw size={14} className="text-[#0a474b]" />
-                          <span>Verifica aggiornamenti app</span>
-                        </button>
-
-                        {/* Esci dalla sessione */}
+                      {onSaveEmployee && (
                         <button
                           type="button"
                           onClick={() => {
                             setIsProfileMenuOpen(false);
-                            onLogout?.();
+                            handleOpenPinModal();
                           }}
-                          className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-colors cursor-pointer"
+                          className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-800 text-xs font-semibold transition-colors cursor-pointer"
                         >
-                          <LogOut size={14} />
-                          <span>Esci dalla sessione</span>
+                          <KeyRound size={14} className="text-nicora-orange" />
+                          <span>{isOwnerAccount ? 'Modifica Password' : 'Modifica PIN'}</span>
                         </button>
-                      </div>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setIsProfileMenuOpen(false);
+                          await forceAppUpdate();
+                        }}
+                        className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-teal-50 hover:bg-teal-100 text-nicora-teal text-xs font-semibold transition-colors cursor-pointer"
+                        title="Scarica l'ultima versione del codice mantenendo intatti login e dati"
+                      >
+                        <RefreshCw size={14} className="text-nicora-teal" />
+                        <span>Verifica aggiornamenti app</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsProfileMenuOpen(false);
+                          onLogout?.();
+                        }}
+                        className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-colors cursor-pointer"
+                      >
+                        <LogOut size={14} />
+                        <span>Esci dalla sessione</span>
+                      </button>
                     </div>
-                  </>
-                )}
-              </div>
+                  </div>
+                </>
+              )}
             </div>
-          </div>
-
-          {/* Riga 2: Switch Sedi compatto + Pulsante Installa App Mobile */}
-          <div className="flex items-center justify-between gap-2">
-            <div className="inline-flex items-center p-0.5 rounded-full bg-[#e1eae5]">
-              <button
-                type="button"
-                onClick={() => onChangeLocation?.('gazzada')}
-                className={`px-3 py-1 rounded-full text-xs font-semibold transition-all ${
-                  activeLocation === 'gazzada'
-                    ? 'bg-[#a73a00] text-white shadow-xs'
-                    : 'text-neutral-600 hover:text-neutral-900'
-                }`}
-              >
-                Gazzada
-              </button>
-              <button
-                type="button"
-                onClick={() => onChangeLocation?.('varese')}
-                className={`px-3 py-1 rounded-full text-xs font-semibold transition-all ${
-                  activeLocation === 'varese'
-                    ? 'bg-[#a73a00] text-white shadow-xs'
-                    : 'text-neutral-600 hover:text-neutral-900'
-                }`}
-              >
-                Varese
-              </button>
-            </div>
-
-            {/* Tasto Installa App ben visibile in mobile con tutte le funzionalità per Android e iOS */}
-            <InstallPWAButton variant="compact" />
           </div>
         </div>
       </header>
 
       {/* Modal Cambio PIN / Password Accessibile Ovunque */}
       {isPinModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in">
           <div className="bg-white rounded-2xl shadow-2xl border border-[#e2e8e4] w-full max-w-sm overflow-hidden">
             <div className="bg-[#002f32] text-white p-3.5 flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -429,7 +408,7 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-[#002f32] text-white font-bold rounded-xl shadow-xs"
+                  className="px-4 py-2 bg-[#002f32] text-white font-bold rounded-xl shadow-sm"
                 >
                   {isOwnerAccount ? 'Salva Password' : 'Salva PIN'}
                 </button>

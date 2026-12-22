@@ -329,10 +329,10 @@ export const LeaveRequestsMobile: React.FC<LeaveRequestsMobileProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#f2fcf7] text-[#151d1b] flex flex-col font-sans">
+    <div className="min-h-screen bg-nicora-bg text-nicora-text flex flex-col font-sans">
       
       {/* ========================================================
-          1. HEADER NATIVO STITCH MOBILE CONDIVISO (Come in "Dentro oggi")
+          1. HEADER MOBILE UNIFICATO DARK BOTANICAL
           ======================================================== */}
       <MobileHeader
         title="Richieste"
@@ -350,19 +350,19 @@ export const LeaveRequestsMobile: React.FC<LeaveRequestsMobileProps> = ({
       {/* ========================================================
           2. CORPO PRINCIPALE MOBILE
           ======================================================== */}
-      <div className="pt-[calc(6.25rem+env(safe-area-inset-top,0px))] px-3.5 pb-24 space-y-4">
+      <div className="pt-[calc(4.25rem+env(safe-area-inset-top,0px))] px-3.5 pb-[calc(6.75rem+env(safe-area-inset-bottom,0px))] space-y-4">
         
         {/* Header Data Context */}
         <div className="flex items-center justify-between pt-1">
           <div className="flex flex-col">
-            <span className="text-[10px] font-bold text-[#a73a00] uppercase tracking-widest">
+            <span className="text-[10px] font-bold text-nicora-orange uppercase tracking-widest">
               {locationInfo?.shortName || (activeLocation === 'gazzada' ? 'Gazzada Schianno' : 'Varese')}
             </span>
             <h1 className="font-serif text-xl font-bold text-[#0a474b]">
               {isManagerUser ? 'Approvazione Richieste & Ferie' : 'Sportello Richieste & Ferie'}
             </h1>
           </div>
-          <span className="text-[10px] bg-white border border-[#e2e8e4] text-neutral-600 px-2.5 py-1 rounded-full font-semibold shadow-2xs">
+          <span className="text-[10px] bg-white border border-[#e2e8e4] text-neutral-600 px-2.5 py-1 rounded-full font-semibold shadow-subtle">
             {isManagerUser ? 'Direzione' : 'Mobile Staff'}
           </span>
         </div>
@@ -380,7 +380,7 @@ export const LeaveRequestsMobile: React.FC<LeaveRequestsMobileProps> = ({
 
         {/* Alert di Errore Validazione */}
         {errorMsg && (
-          <div className="bg-rose-50 border-2 border-rose-300 rounded-xl p-3 flex items-start gap-2.5 text-rose-900 animate-in fade-in shadow-xs">
+          <div className="bg-rose-50 border-2 border-rose-300 rounded-xl p-3 flex items-start gap-2.5 text-rose-900 animate-in fade-in shadow-sm">
             <AlertTriangle size={18} className="text-rose-600 shrink-0 mt-0.5" />
             <div className="text-xs space-y-0.5">
               <p className="font-bold text-rose-800">Impossibile inviare la proposta</p>
@@ -396,7 +396,7 @@ export const LeaveRequestsMobile: React.FC<LeaveRequestsMobileProps> = ({
           <div className="bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-nicora-orange/60 rounded-2xl p-4 shadow-clean space-y-3 animate-in slide-in-from-top">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-nicora-orange text-white flex items-center justify-center text-xs font-bold shadow-xs">
+                <span className="w-6 h-6 rounded-full bg-nicora-orange text-white flex items-center justify-center text-xs font-bold shadow-sm">
                   <ArrowLeftRight size={13} />
                 </span>
                 <h3 className="font-serif text-sm font-bold text-amber-950">
@@ -417,7 +417,7 @@ export const LeaveRequestsMobile: React.FC<LeaveRequestsMobileProps> = ({
                 const requester = getEmployee(req.requesterId);
                 const swapInfo = getSwapDetails(req);
                 return (
-                  <div key={req.id} className="bg-white rounded-xl p-3 border border-amber-200/80 shadow-2xs space-y-2.5">
+                  <div key={req.id} className="bg-white rounded-xl p-3 border border-amber-200/80 shadow-subtle space-y-2.5">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <div className="w-7 h-7 rounded-full bg-nicora-orange-light text-nicora-orange font-bold text-xs flex items-center justify-center">
@@ -435,8 +435,8 @@ export const LeaveRequestsMobile: React.FC<LeaveRequestsMobileProps> = ({
                     {/* Dettaglio completo del turno che il collega ricevente andrà a fare e di quello che cede */}
                     <div className="grid grid-cols-1 gap-2 text-xs">
                       <div className="bg-teal-50/80 p-2.5 rounded-xl border border-teal-200 space-y-1">
-                        <div className="text-[10px] font-extrabold uppercase tracking-wider text-nicora-teal">
-                          👉 Turno che andrai a fare (al posto di {requester?.name}):
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-nicora-teal">
+                          Turno che andrai a fare (al posto di {requester?.name})
                         </div>
                         <div className="flex items-center justify-between text-[11px]">
                           <span className="text-neutral-600">Giorno:</span>
@@ -455,8 +455,8 @@ export const LeaveRequestsMobile: React.FC<LeaveRequestsMobileProps> = ({
                       </div>
 
                       <div className="bg-orange-50/80 p-2.5 rounded-xl border border-orange-200 space-y-1">
-                        <div className="text-[10px] font-extrabold uppercase tracking-wider text-nicora-orange">
-                          🔄 Il tuo turno che cedi a {requester?.name}:
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-nicora-orange">
+                          Il tuo turno che cedi a {requester?.name}
                         </div>
                         <div className="flex items-center justify-between text-[11px]">
                           <span className="text-neutral-600">Giorno ceduto:</span>
@@ -483,7 +483,7 @@ export const LeaveRequestsMobile: React.FC<LeaveRequestsMobileProps> = ({
                       <button
                         type="button"
                         onClick={() => handleAcceptSwap(req.id)}
-                        className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-2 rounded-xl text-xs flex items-center justify-center gap-1 shadow-xs active:scale-95 transition-transform"
+                        className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-2 rounded-xl text-xs flex items-center justify-center gap-1 shadow-sm active:scale-95 transition-transform"
                       >
                         <UserCheck size={14} />
                         <span>Accetta Scambio</span>
@@ -509,7 +509,7 @@ export const LeaveRequestsMobile: React.FC<LeaveRequestsMobileProps> = ({
             4. FORM DI INSERIMENTO NUOVA RICHIESTA (Solo Collaboratori)
             ======================================================== */}
         {!isManagerUser && (
-          <div className="bg-white rounded-2xl p-4 border border-nicora-sage-border shadow-2xs space-y-3.5">
+          <div className="bg-white rounded-2xl p-4 border border-nicora-sage-border shadow-subtle space-y-3.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Sparkles size={16} className="text-nicora-orange" />
@@ -527,7 +527,7 @@ export const LeaveRequestsMobile: React.FC<LeaveRequestsMobileProps> = ({
               onClick={() => setRequestType('leave')}
               className={`py-2 px-0.5 rounded-lg text-[11px] font-bold transition-all text-center ${
                 requestType === 'leave'
-                  ? 'bg-nicora-teal text-white shadow-xs'
+                  ? 'bg-nicora-teal text-white shadow-sm'
                   : 'text-neutral-600 hover:text-neutral-900'
               }`}
             >
@@ -539,7 +539,7 @@ export const LeaveRequestsMobile: React.FC<LeaveRequestsMobileProps> = ({
               onClick={() => setRequestType('swap')}
               className={`py-2 px-0.5 rounded-lg text-[11px] font-bold transition-all text-center ${
                 requestType === 'swap'
-                  ? 'bg-nicora-orange text-white shadow-xs'
+                  ? 'bg-nicora-orange text-white shadow-sm'
                   : 'text-neutral-600 hover:text-neutral-900'
               }`}
             >
@@ -551,7 +551,7 @@ export const LeaveRequestsMobile: React.FC<LeaveRequestsMobileProps> = ({
               onClick={() => setRequestType('schedule_change')}
               className={`py-2 px-0.5 rounded-lg text-[11px] font-bold transition-all text-center ${
                 requestType === 'schedule_change'
-                  ? 'bg-[#b7791f] text-white shadow-xs'
+                  ? 'bg-[#b7791f] text-white shadow-sm'
                   : 'text-neutral-600 hover:text-neutral-900'
               }`}
             >
@@ -563,7 +563,7 @@ export const LeaveRequestsMobile: React.FC<LeaveRequestsMobileProps> = ({
               onClick={() => setRequestType('sick')}
               className={`py-2 px-0.5 rounded-lg text-[11px] font-bold transition-all text-center ${
                 requestType === 'sick'
-                  ? 'bg-rose-600 text-white shadow-xs'
+                  ? 'bg-rose-600 text-white shadow-sm'
                   : 'text-neutral-600 hover:text-neutral-900'
               }`}
             >
@@ -781,7 +781,7 @@ export const LeaveRequestsMobile: React.FC<LeaveRequestsMobileProps> = ({
             {/* Pulsante Invia */}
             <button
               type="submit"
-              className={`w-full text-white font-extrabold py-2.5 rounded-xl shadow-xs flex items-center justify-center gap-1.5 text-xs active:scale-95 transition-transform ${
+              className={`w-full text-white font-bold py-2.5 rounded-xl shadow-sm flex items-center justify-center gap-1.5 text-xs active:scale-95 transition-transform ${
                 requestType === 'swap'
                   ? 'bg-nicora-orange hover:bg-nicora-orange-hover'
                   : requestType === 'sick'
@@ -834,29 +834,29 @@ export const LeaveRequestsMobile: React.FC<LeaveRequestsMobileProps> = ({
 
                 // Definizione badge e stato chiaro a due passaggi
                 let badgeClass = 'bg-amber-100 text-amber-900 border-amber-200';
-                let badgeLabel = '⏳ In attesa';
+                let badgeLabel = 'In attesa';
 
                 if (req.status === 'approved') {
                   badgeClass = 'bg-emerald-100 text-emerald-800 border-emerald-200';
-                  badgeLabel = '✓ Approvata';
+                  badgeLabel = 'Approvata';
                 } else if (req.status === 'rejected') {
                   badgeClass = 'bg-rose-100 text-rose-800 border-rose-200';
-                  badgeLabel = '✕ Rifiutata Direzione';
+                  badgeLabel = 'Rifiutata Direzione';
                 } else if (req.status === 'pending_colleague') {
                   badgeClass = 'bg-orange-100 text-orange-900 border-orange-200';
-                  badgeLabel = target ? `⏳ Attesa ${target.name}` : '⏳ Attesa Collega';
+                  badgeLabel = target ? `Attesa ${target.name}` : 'Attesa Collega';
                 } else if (req.status === 'rejected_colleague') {
                   badgeClass = 'bg-neutral-200 text-neutral-700 border-neutral-300';
-                  badgeLabel = '✕ Rifiutata dal Collega';
+                  badgeLabel = 'Rifiutata dal Collega';
                 } else if (req.type === 'swap' && req.status === 'pending') {
                   badgeClass = 'bg-sky-100 text-sky-800 border-sky-200';
-                  badgeLabel = '🤝 Accettato • Attesa Titolare';
+                  badgeLabel = 'Accettato · Attesa Titolare';
                 }
 
                 return (
                   <div
                     key={req.id}
-                    className={`bg-white rounded-xl p-3.5 border shadow-2xs text-xs space-y-2.5 transition-all ${
+                    className={`bg-white rounded-xl p-3.5 border shadow-subtle text-xs space-y-2.5 transition-all ${
                       isMyReq
                         ? 'border-nicora-orange ring-1 ring-nicora-orange/40'
                         : isTargetOfReq
@@ -976,7 +976,7 @@ export const LeaveRequestsMobile: React.FC<LeaveRequestsMobileProps> = ({
                           <button
                             type="button"
                             onClick={() => onUpdateStatus(req.id, 'approved', 'Approvata dalla Direzione')}
-                            className="bg-emerald-600 text-white font-bold px-3 py-1 rounded-lg text-[10px] shadow-xs active:scale-95"
+                            className="bg-emerald-600 text-white font-bold px-3 py-1 rounded-lg text-[10px] shadow-sm active:scale-95"
                           >
                             Approva
                           </button>

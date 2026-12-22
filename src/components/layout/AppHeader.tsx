@@ -150,8 +150,8 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
           <div className="flex items-center gap-3">
             <NicoraLogo size={30} variant="white" />
             <div className="hidden sm:flex flex-col border-l border-white/20 pl-3">
-              <span className="text-[10px] uppercase font-bold tracking-[0.18em] text-nicora-orange-light leading-tight">
-                Atelier Botanico
+              <span className="text-[10px] uppercase font-bold tracking-[0.16em] text-nicora-orange-light leading-tight">
+                Nicora Garden
               </span>
               <span className="text-[11px] font-serif text-white/90 leading-tight">
                 Gestione Turni
@@ -170,7 +170,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                   onClick={() => onChangeLocation(loc.id)}
                   className={`flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold transition-all ${
                     isActive
-                      ? 'bg-nicora-orange text-white shadow-xs'
+                      ? 'bg-nicora-orange text-white shadow-sm'
                       : 'text-white/70 hover:text-white hover:bg-white/10'
                   }`}
                 >
@@ -188,7 +188,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                 type="button"
                 onClick={handleRefresh}
                 disabled={isRefreshing}
-                className="w-8 h-8 rounded-full bg-black/20 hover:bg-black/30 active:scale-95 text-white flex items-center justify-center transition-all border border-white/10 backdrop-blur-xs disabled:opacity-60 cursor-pointer shadow-xs"
+                className="w-8 h-8 rounded-full bg-black/20 hover:bg-black/30 active:scale-95 text-white flex items-center justify-center transition-all border border-white/10 backdrop-blur-sm disabled:opacity-60 cursor-pointer shadow-sm"
                 title="Sincronizza e aggiorna i turni dal server"
               >
                 <RefreshCw size={14} className={isRefreshing ? 'animate-spin text-nicora-orange' : 'text-emerald-200'} />
@@ -205,7 +205,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                 className="flex items-center gap-2.5 bg-black/20 hover:bg-black/30 px-3 py-1.5 rounded-full border border-white/10 transition-colors focus:outline-none"
                 title="Profilo e opzioni sessione"
               >
-                <div className="w-6 h-6 rounded-full bg-nicora-orange flex items-center justify-center text-[10px] font-black text-white">
+                <div className="w-6 h-6 rounded-full bg-nicora-orange flex items-center justify-center text-[10px] font-bold text-white">
                   {session.user.avatar || session.user.name.slice(0, 2).toUpperCase()}
                 </div>
                 <div className="text-left leading-tight">
@@ -325,7 +325,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
 
       {/* Modal Cambio PIN / Password */}
       {isPinModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in">
           <div className="bg-white rounded-3xl shadow-2xl border border-nicora-sage-border w-full max-w-md overflow-hidden">
             <div className="bg-nicora-teal text-white p-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -408,7 +408,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 bg-nicora-teal hover:bg-nicora-teal-hover text-white font-extrabold rounded-xl shadow-xs"
+                  className="px-5 py-2.5 bg-nicora-teal hover:bg-nicora-teal-hover text-white font-bold rounded-xl shadow-sm"
                 >
                   {isOwnerAccount ? 'Salva Password' : 'Salva PIN'}
                 </button>
