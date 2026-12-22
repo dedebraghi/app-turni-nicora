@@ -208,18 +208,19 @@ export const MobileDayView: React.FC<MobileDayViewProps> = ({
     (allStoreEmployees || employees).filter((e) => !e.isOwner)
   );
 
-  // Filtra i gap rimuovendo quelli ignorati e mostrando solo se esistono davvero turni generati per quel mese
-  const activeGaps = isEmptyPeriod
-    ? []
-    : weekAnalysis.weekGaps.filter((g) => {
-        if (ignoredGapIds.includes(g.id)) return false;
-        const parts = g.dateStr.split('-');
-        const gYear = parseInt(parts[0], 10);
-        const gMonth = parseInt(parts[1], 10);
-        const gPrefix = `${gYear}-${String(gMonth).padStart(2, '0')}-`;
-        const hasRealShifts = shifts.some((s) => s.locationId === activeLocation && s.date.startsWith(gPrefix));
-        return hasRealShifts && hasDraftGenerated(activeLocation, gYear, gMonth);
-      });
+  // Filtra i gap rimuovendo quelli ignorati e mostrando solo se esistono davvero turni generati in questa settimana/mese
+  const activeGaps =
+    isEmptyPeriod || weekShiftsCount === 0
+      ? []
+      : weekAnalysis.weekGaps.filter((g) => {
+          if (ignoredGapIds.includes(g.id)) return false;
+          const parts = g.dateStr.split('-');
+          const gYear = parseInt(parts[0], 10);
+          const gMonth = parseInt(parts[1], 10);
+          const gPrefix = `${gYear}-${String(gMonth).padStart(2, '0')}-`;
+          const hasRealShifts = shifts.some((s) => s.locationId === activeLocation && s.date.startsWith(gPrefix));
+          return hasRealShifts && hasDraftGenerated(activeLocation, gYear, gMonth);
+        });
   const hasActiveCritical = activeGaps.some((g) => g.severity === 'critical');
   const hasActivePartial = activeGaps.some((g) => g.severity === 'partial');
   const currentGap = activeGaps[0];
@@ -619,7 +620,9 @@ export const MobileDayView: React.FC<MobileDayViewProps> = ({
               const parts = day.dateStr.split('-');
               const dYear = parseInt(parts[0], 10);
               const dMonth = parseInt(parts[1], 10);
-              const hasDraft = hasDraftGenerated(activeLocation, dYear, dMonth);
+              const dPrefix = `${dYear}-${String(dMonth).padStart(2, '0')}-`;
+              const hasRealMonthShifts = shifts.some((s) => s.locationId === activeLocation && s.date.startsWith(dPrefix));
+              const hasDraft = weekShiftsCount > 0 && hasRealMonthShifts && hasDraftGenerated(activeLocation, dYear, dMonth);
               const isPastDay = day.dateStr < (weekDays.find((d) => d.isToday)?.dateStr || '');
               const shouldSkipDotAlert = !hasDraft || isPastDay;
 

@@ -246,7 +246,14 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
     const parts = d.dateStr.split('-');
     const dYear = parseInt(parts[0], 10);
     const dMonth = parseInt(parts[1], 10);
-    const hasDraft = hasDraftGenerated(activeLocation || location.id, dYear, dMonth);
+    const dPrefix = `${dYear}-${String(dMonth).padStart(2, '0')}-`;
+    const hasRealMonthShifts = storeShifts.some(
+      (s) => s.locationId === location.id && s.date.startsWith(dPrefix)
+    );
+    const hasDraft =
+      weekStoreShifts.length > 0 &&
+      hasRealMonthShifts &&
+      hasDraftGenerated(activeLocation || location.id, dYear, dMonth);
     const isPastDay = d.dateStr < todayStr;
     const shouldSkipAlerts = !hasDraft || isPastDay;
 
@@ -494,8 +501,8 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
           </div>
         )}
 
-        {/* Banner Allarme Scopertura Reparti Desktop (solo admin, nascosto se periodo vuoto) */}
-        {isManagerMode && !isEmptyPeriod && (() => {
+        {/* Banner Allarme Scopertura Reparti Desktop (solo admin, nascosto se periodo o settimana vuota) */}
+        {isManagerMode && !isEmptyPeriod && weekStoreShifts.length > 0 && (() => {
           const weekAnalysis: WeekCoverageAnalysis = calculateWeekHourlyCoverage(
             weekDays,
             storeShifts,

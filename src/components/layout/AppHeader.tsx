@@ -230,25 +230,25 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                     className="fixed inset-0 z-40"
                     onClick={() => setIsProfileMenuOpen(false)}
                   />
-                  <div className="absolute right-0 top-12 z-50 w-60 rounded-2xl bg-white text-nicora-text p-3.5 shadow-modal border border-nicora-sage-border animate-in fade-in zoom-in-95 duration-150">
-                    <div className="flex items-center gap-2.5 pb-2.5 border-b border-neutral-100">
-                      <div className="w-9 h-9 rounded-full bg-nicora-teal-dark text-white flex items-center justify-center font-serif font-bold text-sm">
-                        {session.user.avatar || session.user.name.charAt(0)}
+                  <div className="absolute right-0 top-12 z-50 w-60 rounded-2xl bg-white text-nicora-text p-2 shadow-modal border border-nicora-sage-border animate-in fade-in zoom-in-95 duration-150">
+                    <div className="flex items-center gap-2.5 px-2.5 py-2 pb-2.5 border-b border-neutral-100">
+                      <div className="w-9 h-9 rounded-full bg-nicora-teal-dark text-white flex items-center justify-center font-serif font-bold text-sm shrink-0">
+                        {session.user.avatar || session.user.name.slice(0, 2).toUpperCase()}
                       </div>
                       <div className="flex flex-col min-w-0">
-                        <span className="text-xs font-bold text-neutral-900 truncate">
+                        <span className="text-xs font-bold text-nicora-title truncate">
                           {session.user.name}
                         </span>
-                        <span className="text-[10px] text-neutral-500">
+                        <span className="text-[11px] text-nicora-muted truncate">
                           {isManagerAccount ? 'Direzione / Responsabile' : `Reparto ${session.user.role}`}
                         </span>
-                        <span className="text-[9px] text-nicora-orange font-semibold uppercase mt-0.5">
+                        <span className="text-[10px] text-nicora-orange font-semibold uppercase mt-0.5">
                           {activeLocation === 'gazzada' ? 'Sede Gazzada' : 'Sede Varese'}
                         </span>
                       </div>
                     </div>
 
-                    <div className="pt-2.5 flex flex-col gap-1.5">
+                    <div className="pt-1.5 flex flex-col gap-0.5">
                       {onOpenTutorial && (
                         <button
                           type="button"
@@ -256,9 +256,9 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                             setIsProfileMenuOpen(false);
                             onOpenTutorial();
                           }}
-                          className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-nicora-teal-light/60 hover:bg-nicora-teal-light text-nicora-teal-dark text-xs font-semibold transition-colors cursor-pointer"
+                          className="w-full flex items-center gap-2.5 py-2 px-2.5 rounded-xl text-left text-nicora-text hover:bg-nicora-sage-light text-xs font-medium transition-colors cursor-pointer"
                         >
-                          <HelpCircle size={14} className="text-nicora-teal" />
+                          <HelpCircle size={15} className="text-nicora-teal shrink-0" />
                           <span>Guida rapida all'app</span>
                         </button>
                       )}
@@ -269,10 +269,10 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={() => setIsProfileMenuOpen(false)}
-                        className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-semibold transition-colors cursor-pointer"
+                        className="w-full flex items-center gap-2.5 py-2 px-2.5 rounded-xl text-left text-nicora-text hover:bg-nicora-sage-light text-xs font-medium transition-colors cursor-pointer"
                       >
-                        <FileText size={14} className="text-amber-700" />
-                        <span>Scarica istruzioni complete</span>
+                        <FileText size={15} className="text-nicora-teal shrink-0" />
+                        <span>Manuale completo (PDF)</span>
                       </a>
 
                       {onSaveEmployee && (
@@ -282,9 +282,9 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                             setIsProfileMenuOpen(false);
                             handleOpenPinModal();
                           }}
-                          className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-800 text-xs font-semibold transition-colors cursor-pointer"
+                          className="w-full flex items-center gap-2.5 py-2 px-2.5 rounded-xl text-left text-nicora-text hover:bg-nicora-sage-light text-xs font-medium transition-colors cursor-pointer"
                         >
-                          <KeyRound size={14} className="text-nicora-orange" />
+                          <KeyRound size={15} className="text-nicora-teal shrink-0" />
                           <span>{isOwnerAccount ? 'Modifica Password' : 'Modifica PIN'}</span>
                         </button>
                       )}
@@ -295,12 +295,14 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                           setIsProfileMenuOpen(false);
                           await forceAppUpdate();
                         }}
-                        className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-teal-50 hover:bg-teal-100 text-nicora-teal text-xs font-semibold transition-colors cursor-pointer"
+                        className="w-full flex items-center gap-2.5 py-2 px-2.5 rounded-xl text-left text-nicora-text hover:bg-nicora-sage-light text-xs font-medium transition-colors cursor-pointer"
                         title="Scarica l'ultima versione del codice mantenendo intatti login e dati"
                       >
-                        <RefreshCw size={14} className="text-nicora-teal" />
-                        <span>Verifica aggiornamenti app</span>
+                        <RefreshCw size={15} className="text-nicora-teal shrink-0" />
+                        <span>Verifica aggiornamenti</span>
                       </button>
+
+                      <div className="my-1 border-t border-neutral-100" />
 
                       <button
                         type="button"
@@ -308,9 +310,9 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                           setIsProfileMenuOpen(false);
                           onLogout();
                         }}
-                        className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-colors cursor-pointer"
+                        className="w-full flex items-center gap-2.5 py-2 px-2.5 rounded-xl text-left text-rose-700 hover:bg-rose-50 text-xs font-semibold transition-colors cursor-pointer"
                       >
-                        <LogOut size={14} />
+                        <LogOut size={15} className="shrink-0" />
                         <span>Esci dalla sessione</span>
                       </button>
                     </div>
