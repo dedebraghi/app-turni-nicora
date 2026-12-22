@@ -85,7 +85,8 @@ export interface ShiftRequest {
   locationId: LocationId;
   type: ShiftRequestType; // Scambio turno, Ferie/Permesso, Variazione Orario o Malattia
   targetEmployeeId?: string; // Per scambio turno
-  shiftDate: string;        // YYYY-MM-DD
+  shiftDate: string;        // YYYY-MM-DD (data inizio per ferie/malattia o data turno richiedente)
+  endDate?: string;         // YYYY-MM-DD (data fine inclusiva per ferie/permessi o malattia multi-giorno)
   targetShiftDate?: string;
   requesterDepartment?: Department; // Reparto effettivo del richiedente nel giorno shiftDate
   requesterStartTime?: string;      // Orario inizio turno del richiedente

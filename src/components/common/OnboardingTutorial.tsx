@@ -22,14 +22,18 @@ import {
   Lock,
   RefreshCw,
   Send,
+  HelpCircle,
 } from 'lucide-react';
+
+type TutorialNavTab = 'today' | 'my-shifts' | 'planner' | 'requests' | 'personnel';
 
 interface SlideConfig {
   tabName: string;
   tabIcon: React.ElementType;
   title: string;
   description: string;
-  activeNavTab: 'today' | 'my-shifts' | 'planner' | 'requests' | 'personnel';
+  activeNavTab: TutorialNavTab | 'none';
+  badgePrefix?: string;
   renderGraphic: () => React.ReactNode;
 }
 
@@ -37,6 +41,8 @@ interface OnboardingTutorialProps {
   userRole: 'admin' | 'staff';
   userId?: string;
   forceOpen?: boolean;
+  contextTab?: TutorialNavTab | null;
+  onSwitchToFullTour?: () => void;
   onClose?: () => void;
 }
 
@@ -44,6 +50,8 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
   userRole,
   userId = 'default',
   forceOpen = false,
+  contextTab = null,
+  onSwitchToFullTour,
   onClose,
 }) => {
   const storageKey = `nicora_tutorial_seen_${userRole}_${userId}`;
@@ -56,13 +64,13 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
 
   const [currentStep, setCurrentStep] = useState(0);
 
-  // Aggiorna visibilità se forceOpen cambia (es. apertura da menu profilo)
+  // Aggiorna visibilità e riparte dalla prima slide quando si apre manualmente o cambia pagina contestuale
   useEffect(() => {
     if (forceOpen) {
       setCurrentStep(0);
       setIsVisible(true);
     }
-  }, [forceOpen]);
+  }, [forceOpen, contextTab]);
 
   // Gestione Swipe touch per mobile
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
@@ -108,23 +116,23 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Mini-barra di navigazione simulata: Desktop (barra orizzontale in alto) vs Mobile (dock in basso)
-  const renderMiniNavBar = (activeTab: 'today' | 'my-shifts' | 'planner' | 'requests' | 'personnel') => {
+  // Mini-barra di navigazione simulata: Desktop (barra orizzontale in alto) vs Mobile (dock dark botanical in basso)
+  const renderMiniNavBar = (activeTab: TutorialNavTab | 'none') => {
     const navItems = [
       { id: 'today', label: isDesktop ? 'Oggi in Sede' : 'Oggi', icon: Clock },
       ...(userRole !== 'admin'
-        ? [{ id: 'my-shifts' as const, label: 'I Miei Turni', icon: CalendarDays }]
+        ? [{ id: 'my-shifts' as const, label: isDesktop ? 'I Miei Turni' : 'Turni', icon: CalendarDays }]
         : []),
-      { id: 'planner', label: isDesktop ? 'Tabellone' : 'Tabellone', icon: LayoutGrid },
+      { id: 'planner', label: 'Tabellone', icon: LayoutGrid },
       { id: 'requests', label: isDesktop ? 'Richieste & Ferie' : 'Richieste', icon: Mail },
       ...(userRole === 'admin'
-        ? [{ id: 'personnel' as const, label: isDesktop ? 'Personale' : 'Personale', icon: Contact }]
+        ? [{ id: 'personnel' as const, label: 'Personale', icon: Contact }]
         : []),
     ];
 
     if (isDesktop) {
       return (
-        <div className="w-full max-w-[340px] bg-neutral-100/90 border border-nicora-sage-border rounded-xl p-1.5 flex items-center justify-between shadow-subtle mt-2.5">
+        <div className="w-full max-w-[350px] bg-neutral-100/90 border border-nicora-sage-border rounded-xl p-1.5 flex items-center justify-between shadow-subtle mt-2.5">
           <div className="flex items-center gap-1 w-full justify-around">
             {navItems.map((item) => {
               const isActive = item.id === activeTab;
@@ -132,13 +140,13 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
               return (
                 <div
                   key={item.id}
-                  className={`flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-bold transition-all ${
+                  className={`flex items-center gap-1 px-2 py-1 rounded-full text-[9.5px] font-bold transition-all ${
                     isActive
-                      ? 'bg-nicora-teal text-white shadow-sm'
+                      ? 'bg-nicora-teal-dark text-white shadow-sm'
                       : 'text-neutral-500 bg-white/70'
                   }`}
                 >
-                  <Icon size={12} className={isActive ? 'text-amber-300' : 'text-neutral-400'} />
+                  <Icon size={11} className={isActive ? 'text-nicora-orange-light' : 'text-neutral-400'} />
                   <span>{item.label}</span>
                 </div>
               );
@@ -149,21 +157,21 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
     }
 
     return (
-      <div className="w-full max-w-[310px] bg-white border border-nicora-sage-border rounded-xl p-1.5 flex items-center justify-around shadow-sm mt-3">
+      <div className="w-full max-w-[310px] bg-nicora-teal-dark border border-white/15 rounded-full p-1 flex items-center justify-around shadow-sm mt-3">
         {navItems.map((item) => {
           const isActive = item.id === activeTab;
           const Icon = item.icon;
           return (
             <div
               key={item.id}
-              className={`flex flex-col items-center px-1.5 py-1 rounded-lg transition-all ${
+              className={`flex flex-col items-center px-2 py-1 rounded-full transition-all ${
                 isActive
-                  ? 'bg-nicora-teal text-white shadow-sm scale-105'
-                  : 'text-neutral-400'
+                  ? 'bg-nicora-orange text-white shadow-sm'
+                  : 'text-white/65'
               }`}
             >
-              <Icon size={14} className={isActive ? 'text-white' : 'text-neutral-400'} />
-              <span className={`text-[8.5px] font-semibold mt-0.5 ${isActive ? 'text-white' : 'text-neutral-500'}`}>
+              <Icon size={13} className={isActive ? 'text-white' : 'text-white/70'} />
+              <span className={`text-[8.5px] font-semibold mt-0.5 ${isActive ? 'text-white' : 'text-white/75'}`}>
                 {item.label}
               </span>
             </div>
@@ -255,27 +263,63 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
       ),
     },
     {
+      tabName: 'Tabellone',
+      tabIcon: LayoutGrid,
+      activeNavTab: 'planner',
+      title: 'La settimana completa della sede',
+      description: isDesktop
+        ? 'Nella scheda "Tabellone" in alto consulti i turni pubblicati di tutta la squadra giorno per giorno, così vedi i reparti coperti e individui subito con chi proporre un eventuale scambio.'
+        : 'Nella scheda "Tabellone" in basso scorri i giorni della settimana pubblicata con tutti i colleghi e i reparti, utile anche per capire con chi concordare uno scambio turno.',
+      renderGraphic: () => (
+        <div className="flex flex-col items-center w-full">
+          <div className="w-full max-w-[280px] bg-white border border-gray-200/80 rounded-2xl p-3 shadow-sm text-left space-y-2">
+            <div className="flex items-center justify-between pb-1.5 border-b border-gray-100">
+              <span className="text-[10px] font-bold text-nicora-teal-dark">Settimana Pubblicata</span>
+              <span className="text-[9px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                Tutta la sede
+              </span>
+            </div>
+            <div className="grid grid-cols-3 gap-1.5 text-[9.5px]">
+              <div className="bg-emerald-50/80 border border-emerald-100 rounded-lg p-1.5">
+                <span className="font-bold text-neutral-800 block">Sabrina</span>
+                <span className="text-emerald-800">Cassa · 08:30</span>
+              </div>
+              <div className="bg-amber-50/80 border border-amber-100 rounded-lg p-1.5">
+                <span className="font-bold text-neutral-800 block">Eleonora</span>
+                <span className="text-amber-800">Fioreria · 09:00</span>
+              </div>
+              <div className="bg-neutral-50 border border-neutral-200/80 rounded-lg p-1.5">
+                <span className="font-bold text-neutral-800 block">Marco</span>
+                <span className="text-neutral-500">Riposo</span>
+              </div>
+            </div>
+          </div>
+          {renderMiniNavBar('planner')}
+        </div>
+      ),
+    },
+    {
       tabName: 'Richieste',
       tabIcon: Mail,
       activeNavTab: 'requests',
-      title: 'Ferie e permessi in pochi click',
+      title: 'Ferie, scambi, orari e malattia',
       description: isDesktop
-        ? 'Usa la scheda "Richieste & Ferie" in alto per indicare i giorni in cui hai bisogno di un permesso o di ferie. Riceverai un riscontro appena la Direzione le valuta.'
-        : 'Usa la scheda "Richieste" in basso per indicare i giorni in cui hai bisogno di un permesso o di ferie. Riceverai un riscontro appena il responsabile le valuta.',
+        ? 'In "Richieste & Ferie" richiedi ferie o permessi (anche su più giorni), proponi scambi turno a un collega, chiedi variazioni d\'orario o segnali malattia. Gli scambi passano in Direzione solo dopo l\'ok del collega.'
+        : 'In "Richieste" invii ferie (anche su più giorni), scambi turno con i colleghi, variazioni d\'orario o malattia. Gli scambi arrivano in Direzione appena il collega accetta.',
       renderGraphic: () => (
         <div className="flex flex-col items-center w-full">
           <div className="w-full max-w-[280px] bg-white border border-gray-200/80 rounded-2xl p-3 shadow-sm">
             <div className="flex items-center justify-between pb-1.5 border-b border-gray-100">
               <span className="text-xs font-bold text-neutral-800 flex items-center gap-1.5">
-                <Mail size={13} className="text-nicora-orange" /> Domanda di Permesso
+                <Mail size={13} className="text-nicora-orange" /> Ferie · 3 giorni
               </span>
               <span className="text-[9px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">
                 In valutazione
               </span>
             </div>
             <div className="pt-2 text-left">
-              <span className="text-[11px] text-neutral-700 block font-medium">Sabato 25 Ottobre (Giornata)</span>
-              <span className="text-[10px] text-neutral-500 italic block mt-0.5">Motivo: Visita medica specialistica</span>
+              <span className="text-[11px] text-neutral-700 block font-medium">Dal 12 al 14 Gennaio · Scambi · Orario</span>
+              <span className="text-[10px] text-neutral-500 italic block mt-0.5">Aggiorna il tabellone appena la Direzione approva</span>
             </div>
           </div>
           {renderMiniNavBar('requests')}
@@ -283,19 +327,23 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
       ),
     },
     {
-      tabName: 'Sincronizzazione',
+      tabName: 'Aggiorna & Aiuto',
       tabIcon: RefreshCw,
-      activeNavTab: 'my-shifts',
-      title: 'Tasto "Aggiorna" nell\'Header',
+      activeNavTab: 'none',
+      badgePrefix: 'Barra in alto:',
+      title: 'Tasti "Aggiorna" e "?" sempre a portata',
       description: isDesktop
-        ? 'In alto a destra nell\'header trovi l\'icona circolare di aggiornamento. Premila per svuotare la memoria temporanea e sincronizzare istantaneamente i turni più recenti pubblicati dalla Direzione, senza dover fare il logout.'
-        : 'In alto nell\'header trovi l\'icona circolare di aggiornamento. Toccala per svuotare la memoria temporanea e scaricare i turni aggiornati dal server, senza dover rifare l\'accesso.',
+        ? 'In alto a destra trovi due icone utili: il punto di domanda (?) apre subito la guida della pagina in cui ti trovi; l\'icona circolare aggiorna all\'istante i turni pubblicati dal server senza rifare il login.'
+        : 'In alto a destra trovi il tasto "?" per rivedere la guida della pagina corrente e l\'icona circolare per riscaricare subito i turni aggiornati dal server senza uscire dall\'app.',
       renderGraphic: () => (
         <div className="flex flex-col items-center w-full">
           <div className="w-full max-w-[280px] bg-gradient-to-r from-nicora-teal-dark to-nicora-teal text-white rounded-2xl p-3 shadow-sm">
             <div className="flex items-center justify-between pb-2 border-b border-white/20">
               <span className="text-[11px] font-serif font-bold text-white">Barra Superiore</span>
               <div className="flex items-center gap-1.5">
+                <div className="w-7 h-7 rounded-full bg-white/15 flex items-center justify-center ring-2 ring-emerald-300/80">
+                  <HelpCircle size={13} className="text-white" />
+                </div>
                 <div className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center ring-2 ring-nicora-orange animate-pulse">
                   <RefreshCw size={13} className="text-white" />
                 </div>
@@ -306,10 +354,9 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
             </div>
             <div className="pt-2 text-[10px] text-emerald-100 flex items-center gap-1.5">
               <Sparkles size={12} className="text-amber-300 shrink-0" />
-              <span>Un tocco sull&apos;icona riscarica all&apos;istante i turni ufficiali dal cloud</span>
+              <span>Tocca ? per la guida di pagina o la freccia per sincronizzare</span>
             </div>
           </div>
-          {renderMiniNavBar('my-shifts')}
         </div>
       ),
     },
@@ -377,7 +424,7 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
       activeNavTab: 'planner',
       title: isDesktop ? 'Griglia turni e coperture settimanali' : 'Griglia turni e coperture da mobile',
       description: isDesktop
-        ? 'Clicca sulla scheda "Tabellone Pianificatore" nella barra in alto per navigare le settimane, controllare la copertura oraria dei reparti e individuare subito gli orari vuoti.'
+        ? 'Clicca sulla scheda "Tabellone" nella barra in alto per navigare le settimane, controllare la copertura oraria dei reparti e individuare subito gli orari vuoti.'
         : 'Tocca la scheda "Tabellone" in basso per scorrere i giorni della settimana, verificare la copertura dei reparti e individuare subito eventuali orari o mansioni scoperte.',
       renderGraphic: () => (
         <div className="flex flex-col items-center w-full">
@@ -569,7 +616,8 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
     {
       tabName: 'Esclusive Admin',
       tabIcon: Shield,
-      activeNavTab: 'planner',
+      activeNavTab: 'none',
+      badgePrefix: 'Area Direzione:',
       title: 'Tutte le funzioni riservate alla Direzione',
       description:
         'Solo tu come responsabile vedi: il pulsante "Genera Bozza", la cancellazione e override manuale dei turni, l\'export PDF stampabile A4, la matrice competenze e la tab "Personale".',
@@ -593,11 +641,17 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
     },
   ];
 
-  const slides = userRole === 'admin' ? adminSlides : staffSlides;
+  const allSlides = userRole === 'admin' ? adminSlides : staffSlides;
+  const contextualSlides = contextTab
+    ? allSlides.filter((s) => s.activeNavTab === contextTab)
+    : allSlides;
+  const slides = contextualSlides.length > 0 ? contextualSlides : allSlides;
+  const isContextualMode = Boolean(contextTab && contextualSlides.length > 0);
+  const safeStep = Math.min(currentStep, slides.length - 1);
 
   const handleNext = () => {
-    if (currentStep < slides.length - 1) {
-      setCurrentStep((prev) => prev + 1);
+    if (safeStep < slides.length - 1) {
+      setCurrentStep(safeStep + 1);
     } else {
       handleDismiss();
     }
@@ -605,8 +659,9 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
 
   if (!isVisible) return null;
 
-  const activeSlide = slides[currentStep];
+  const activeSlide = slides[safeStep];
   const TabIcon = activeSlide.tabIcon;
+  const badgePrefix = activeSlide.badgePrefix ?? (isDesktop ? 'Scheda in alto:' : 'Scheda in basso:');
 
   return (
     <div
@@ -627,11 +682,17 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-emerald-100">
-              Benvenuto • Guida Rapida all'App
+              {isContextualMode
+                ? `Guida Pagina • ${activeSlide.tabName}`
+                : "Benvenuto • Guida Rapida all'App"}
             </span>
           </div>
           <span className="text-[10px] font-semibold text-white/70">
-            Passo {currentStep + 1} di {slides.length}
+            {slides.length > 1
+              ? `Passo ${safeStep + 1} di ${slides.length}`
+              : userRole === 'admin'
+              ? 'Vista Direzione'
+              : 'Vista Collaboratore'}
           </span>
         </div>
 
@@ -640,7 +701,7 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
           <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-nicora-teal-light text-nicora-teal-dark border border-nicora-teal-border/40">
             <TabIcon size={13} className="text-nicora-teal" />
             <span className="text-[11px] font-bold tracking-wide">
-              {isDesktop ? 'Scheda in alto:' : 'Scheda in basso:'} "{activeSlide.tabName}"
+              {badgePrefix} &quot;{activeSlide.tabName}&quot;
             </span>
           </div>
 
@@ -648,15 +709,15 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
             type="button"
             onClick={handleDismiss}
             className="flex items-center gap-1 text-neutral-500 hover:text-neutral-800 text-xs font-semibold px-2.5 py-1 rounded-lg hover:bg-neutral-100 transition-colors cursor-pointer"
-            aria-label="Salta tutorial"
+            aria-label="Chiudi guida"
           >
-            <span>Salta guida</span>
+            <span>{isContextualMode ? 'Chiudi' : 'Salta guida'}</span>
             <X size={14} />
           </button>
         </div>
 
         {/* Area Contenuto Slide con transizione tra passaggi */}
-        <div key={currentStep} className="px-5 pt-5 pb-3 text-center flex flex-col items-center justify-center animate-slide-swap">
+        <div key={`${contextTab || 'full'}-${safeStep}`} className="px-5 pt-5 pb-3 text-center flex flex-col items-center justify-center animate-slide-swap">
           {/* Micro-anteprima grafica realistica */}
           <div className="w-full flex justify-center py-2 mb-3 bg-neutral-50/70 border border-neutral-100 rounded-2xl">
             {activeSlide.renderGraphic()}
@@ -672,27 +733,44 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
         </div>
 
         {/* Barra di navigazione inferiore dello Sheet */}
-        <div className="px-5 py-4 bg-neutral-50/90 border-t border-neutral-100 flex items-center justify-between">
-          {/* Indicatori a pallino */}
-          <div className="flex gap-1.5 items-center">
-            {slides.map((_, index) => (
-              <span
-                key={index}
-                className={`h-2 rounded-full transition-all duration-300 ${
-                  index === currentStep
-                    ? 'w-6 bg-nicora-teal'
-                    : 'w-2 bg-neutral-300'
-                }`}
-              />
-            ))}
+        <div className="px-5 py-4 bg-neutral-50/90 border-t border-neutral-100 flex items-center justify-between gap-2">
+          {/* Indicatori a pallino o link al tour completo */}
+          <div className="flex items-center gap-2">
+            {slides.length > 1 && (
+              <div className="flex gap-1.5 items-center">
+                {slides.map((_, index) => (
+                  <span
+                    key={index}
+                    className={`h-2 rounded-full transition-all duration-300 ${
+                      index === safeStep
+                        ? 'w-6 bg-nicora-teal'
+                        : 'w-2 bg-neutral-300'
+                    }`}
+                  />
+                ))}
+              </div>
+            )}
+
+            {isContextualMode && onSwitchToFullTour && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCurrentStep(0);
+                  onSwitchToFullTour();
+                }}
+                className="text-[11px] font-semibold text-nicora-teal hover:text-nicora-teal-dark underline underline-offset-2 cursor-pointer"
+              >
+                Vedi tutta la guida
+              </button>
+            )}
           </div>
 
           {/* Pulsanti Avanti / Indietro */}
           <div className="flex items-center gap-2">
-            {currentStep > 0 && (
+            {safeStep > 0 && (
               <button
                 type="button"
-                onClick={() => setCurrentStep((prev) => prev - 1)}
+                onClick={() => setCurrentStep(safeStep - 1)}
                 className="px-3 py-2 text-xs font-bold text-neutral-600 hover:text-neutral-900 rounded-xl transition-colors cursor-pointer"
               >
                 Indietro
@@ -704,8 +782,14 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
               onClick={handleNext}
               className="flex items-center gap-1.5 px-4 py-2.5 bg-nicora-teal hover:bg-nicora-teal-hover active:scale-95 text-white text-xs font-bold rounded-xl shadow-sm transition-transform cursor-pointer"
             >
-              <span>{currentStep === slides.length - 1 ? 'Inizia' : 'Avanti'}</span>
-              {currentStep === slides.length - 1 ? (
+              <span>
+                {safeStep === slides.length - 1
+                  ? isContextualMode
+                    ? 'Ho capito'
+                    : 'Inizia'
+                  : 'Avanti'}
+              </span>
+              {safeStep === slides.length - 1 ? (
                 <CheckCircle2 size={14} />
               ) : (
                 <ArrowRight size={14} />

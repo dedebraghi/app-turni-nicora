@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Employee, LocationId, Shift, ShiftRequest, ShiftRequestStatus, ShiftRequestType } from '../../domain/types';
 import { CONTINUATO_SLOTS } from '../../domain/rules';
-import { formatItalianDate } from '../../engine/schedulerEngine';
+import { countRequestDays, formatItalianDate } from '../../engine/schedulerEngine';
 import { 
   ArrowLeftRight, 
   CheckCircle2, 
@@ -63,9 +63,19 @@ export const LeaveRequestsMobile: React.FC<LeaveRequestsMobileProps> = ({
   const [shiftDate, setShiftDate] = useState<string>(() =>
     new Date(Date.now() + 86400000 * 2).toISOString().split('T')[0]
   );
+  const [endDate, setEndDate] = useState<string>(() =>
+    new Date(Date.now() + 86400000 * 2).toISOString().split('T')[0]
+  );
   const [targetShiftDate, setTargetShiftDate] = useState<string>(() =>
     new Date(Date.now() + 86400000 * 3).toISOString().split('T')[0]
   );
+
+  const handleShiftDateChange = (nextDate: string) => {
+    setEndDate((prevEnd) => (prevEnd === shiftDate || prevEnd < nextDate ? nextDate : prevEnd));
+    setShiftDate(nextDate);
+  };
+
+  const selectedRangeDays = countRequestDays(shiftDate, endDate);
 
   // Turno effettivo del richiedente nel giorno shiftDate
   const myRawShiftOnDate = shifts.find(
@@ -132,7 +142,7 @@ export const LeaveRequestsMobile: React.FC<LeaveRequestsMobileProps> = ({
   // Pulisce eventuali errori quando l'utente modifica i campi
   useEffect(() => {
     setErrorMsg(null);
-  }, [requestType, shiftDate, targetShiftDate, targetEmployeeId]);
+  }, [requestType, shiftDate, endDate, targetShiftDate, targetEmployeeId]);
 
   const storeRequests = requests.filter((r) => r.locationId === activeLocation);
   // Privacy collaboratore: un dipendente normale vede ESCLUSIVAMENTE le proprie richieste o scambi in cui è destinatario
@@ -287,19 +297,33 @@ export const LeaveRequestsMobile: React.FC<LeaveRequestsMobileProps> = ({
       return;
     }
 
+    if ((requestType === 'leave' || requestType === 'sick') && endDate < shiftDate) {
+      setErrorMsg('La data di fine non può essere precedente alla data di inizio.');
+      return;
+    }
+
+    const effectiveEndDate =
+      (requestType === 'leave' || requestType === 'sick') && endDate > shiftDate
+        ? endDate
+        : undefined;
+
     onSubmitRequest({
       requesterId: currentEmployeeId,
       locationId: activeLocation,
       type: requestType,
       shiftDate,
+      endDate: effectiveEndDate,
       requestedStartTime: requestType === 'schedule_change' ? requestedStartTime : undefined,
       requestedEndTime: requestType === 'schedule_change' ? requestedEndTime : undefined,
       protocolNumber: requestType === 'sick' ? protocolNumber : undefined,
       reason,
     });
 
+    const daysLabel = selectedRangeDays === 1 ? '1 giorno' : `${selectedRangeDays} giorni`;
     if (requestType === 'sick') {
-      setSuccessMsg('Segnalazione di malattia registrata e trasmessa alla direzione.');
+      setSuccessMsg(`Segnalazione di malattia (${daysLabel}) registrata e trasmessa alla direzione.`);
+    } else if (requestType === 'leave') {
+      setSuccessMsg(`Richiesta ferie/permesso (${daysLabel}) inviata alla direzione per la valutazione.`);
     } else {
       setSuccessMsg('Richiesta inviata alla direzione per la valutazione.');
     }
@@ -573,11 +597,37 @@ export const LeaveRequestsMobile: React.FC<LeaveRequestsMobileProps> = ({
 
           {/* Banner illustrativo per tipologia */}
           {requestType === 'swap' && (
-            <div className="bg-orange-50/80 border border-orange-200 rounded-xl p-2.5 flex items-start gap-2 text-[11px] text-orange-950">
-              <Info size={15} className="text-nicora-orange shrink-0 mt-0.5" />
-              <span>
-                <strong>Flusso a 2 passaggi:</strong> Scegli la data del tuo turno e quella del turno del collega. Il sistema mostra i reparti reali assegnati in quei giorni.
-              </span>
+            <div className="bg-orange-50/80 border border-orange-200 rounded-xl p-3 space-y-2 text-[11px] text-orange-950">
+              <div className="flex items-center gap-1.5 font-bold">
+                <Info size={14} className="text-nicora-orange shrink-0" />
+                <span>Come funziona lo scambio turno (3 step)</span>
+              </div>
+              <ol className="space-y-1.5 text-[11px] text-orange-900">
+                <li className="flex items-start gap-2">
+                  <span className="w-4 h-4 rounded-full bg-nicora-orange text-white font-bold text-[9px] flex items-center justify-center shrink-0 mt-0.5">
+                    1
+                  </span>
+                  <span>
+                    <strong>Proponi:</strong> scegli il tuo turno da cedere e quello del collega da prendere.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="w-4 h-4 rounded-full bg-nicora-orange text-white font-bold text-[9px] flex items-center justify-center shrink-0 mt-0.5">
+                    2
+                  </span>
+                  <span>
+                    <strong>Accetta il collega:</strong> la richiesta appare nell&apos;app del collega, che deve accettarla.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="w-4 h-4 rounded-full bg-nicora-teal text-white font-bold text-[9px] flex items-center justify-center shrink-0 mt-0.5">
+                    3
+                  </span>
+                  <span>
+                    <strong>Conferma Direzione:</strong> dopo l&apos;ok del collega passa in Direzione e i turni si invertono sul tabellone.
+                  </span>
+                </li>
+              </ol>
             </div>
           )}
 
@@ -591,19 +641,63 @@ export const LeaveRequestsMobile: React.FC<LeaveRequestsMobileProps> = ({
           )}
 
           <form onSubmit={handleSubmit} className="space-y-3 text-xs">
-            {/* Campo Data del richiedente */}
+            {/* Campo Data (o intervallo Dal -> Al per Ferie e Malattia) */}
+            {requestType === 'leave' || requestType === 'sick' ? (
+              <div className="space-y-2">
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block font-semibold text-neutral-700 mb-1">
+                      {requestType === 'leave' ? 'Dal giorno:' : 'Data inizio:'}
+                    </label>
+                    <input
+                      type="date"
+                      value={shiftDate}
+                      onChange={(e) => handleShiftDateChange(e.target.value)}
+                      className="w-full bg-neutral-50 border border-nicora-sage-border rounded-xl px-2.5 py-2 text-neutral-800 font-semibold text-xs focus:ring-2 focus:ring-nicora-teal focus:outline-none"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-neutral-700 mb-1">
+                      {requestType === 'leave' ? 'Al giorno:' : 'Data fine:'}
+                    </label>
+                    <input
+                      type="date"
+                      value={endDate}
+                      min={shiftDate}
+                      onChange={(e) => setEndDate(e.target.value)}
+                      className={`w-full bg-neutral-50 border border-nicora-sage-border rounded-xl px-2.5 py-2 text-neutral-800 font-semibold text-xs focus:ring-2 focus:outline-none ${
+                        requestType === 'sick' ? 'focus:ring-rose-500' : 'focus:ring-nicora-teal'
+                      }`}
+                      required
+                    />
+                  </div>
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-neutral-500 bg-neutral-50 border border-nicora-sage-border/80 rounded-xl px-3 py-1.5">
+                  <span>
+                    Durata:{' '}
+                    <strong className={requestType === 'sick' ? 'text-rose-700' : 'text-nicora-teal'}>
+                      {selectedRangeDays} {selectedRangeDays === 1 ? 'giorno' : 'giorni'}
+                    </strong>
+                  </span>
+                  {selectedRangeDays > 1 && (
+                    <span className="text-[10px] font-medium text-neutral-600">
+                      {formatItalianDate(shiftDate)} → {formatItalianDate(endDate)}
+                    </span>
+                  )}
+                </div>
+              </div>
+            ) : (
             <div>
               <label className="block font-semibold text-neutral-700 mb-1">
-                {requestType === 'sick'
-                  ? 'Data inizio assenza:'
-                  : requestType === 'swap'
-                  ? 'Data turno da variare / scambiare (tuo turno):'
-                  : 'Data turno interessato:'}
+                {requestType === 'swap'
+                  ? 'Data del tuo turno da cedere:'
+                  : 'Data del turno da modificare:'}
               </label>
               <input
                 type="date"
                 value={shiftDate}
-                onChange={(e) => setShiftDate(e.target.value)}
+                onChange={(e) => handleShiftDateChange(e.target.value)}
                 className="w-full bg-neutral-50 border border-nicora-sage-border rounded-xl px-3 py-2 text-neutral-800 font-semibold text-xs focus:ring-2 focus:ring-nicora-teal focus:outline-none"
                 required
               />
@@ -639,13 +733,14 @@ export const LeaveRequestsMobile: React.FC<LeaveRequestsMobileProps> = ({
                 </div>
               )}
             </div>
+            )}
 
             {/* Campi specifici per SCAMBIO TURNO: 1. Data turno collega -> 2. Selettore colleghi in turno */}
             {requestType === 'swap' && (
               <>
                 <div>
                   <label className="block font-semibold text-neutral-700 mb-1">
-                    Data del turno del collega in cambio:
+                    Data del turno del collega da prendere:
                   </label>
                   <input
                     type="date"
@@ -880,9 +975,20 @@ export const LeaveRequestsMobile: React.FC<LeaveRequestsMobileProps> = ({
                     </div>
 
                     <div className="text-[11px] text-neutral-600 space-y-1">
-                      <div className="flex items-center justify-between">
-                        <span>Data turno: <strong>{formatItalianDate(req.shiftDate)}</strong></span>
-                        <span className="font-bold text-neutral-700">
+                      <div className="flex items-center justify-between gap-2">
+                        <span>
+                          {req.endDate && req.endDate > req.shiftDate ? (
+                            <>
+                              Periodo: <strong>{formatItalianDate(req.shiftDate)} → {formatItalianDate(req.endDate)}</strong>{' '}
+                              <span className="text-neutral-500">({countRequestDays(req.shiftDate, req.endDate)} gg)</span>
+                            </>
+                          ) : (
+                            <>
+                              Data: <strong>{formatItalianDate(req.shiftDate)}</strong>
+                            </>
+                          )}
+                        </span>
+                        <span className="font-bold text-neutral-700 shrink-0">
                           {req.type === 'swap'
                             ? 'Scambio Turno'
                             : req.type === 'leave'

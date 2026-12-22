@@ -184,6 +184,33 @@ export const getWeekDays = (sundayDateStr: string): WeekDayMeta[] => {
 };
 
 /**
+ * Espande un intervallo di date YYYY-MM-DD (inclusivo) per richieste multi-giorno
+ * (es. ferie o malattia dal 12/01 al 14/01 -> ['2027-01-12', '2027-01-13', '2027-01-14']).
+ */
+export const expandRequestDates = (shiftDate: string, endDate?: string, maxDays = 60): string[] => {
+  if (!shiftDate || !/^\d{4}-\d{2}-\d{2}$/.test(shiftDate)) return [];
+  if (!endDate || !/^\d{4}-\d{2}-\d{2}$/.test(endDate) || endDate <= shiftDate) {
+    return [shiftDate];
+  }
+
+  const [sy, sm, sd] = shiftDate.split('-').map(Number);
+  const [ey, em, ed] = endDate.split('-').map(Number);
+  const cursor = new Date(sy, sm - 1, sd, 12, 0, 0);
+  const end = new Date(ey, em - 1, ed, 12, 0, 0);
+
+  const dates: string[] = [];
+  while (cursor <= end && dates.length < maxDays) {
+    dates.push(formatLocalDate(cursor));
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return dates.length > 0 ? dates : [shiftDate];
+};
+
+export const countRequestDays = (shiftDate: string, endDate?: string): number => {
+  return expandRequestDates(shiftDate, endDate).length;
+};
+
+/**
  * Verifica se un collaboratore ha già usufruito di 2 o più giorni di riposo/assenza contigui
  * (riposo, ferie, malattia) nel mese specificato (YYYY-MM).
  * Riconosce sia coppie di giorni nello stesso mese che a cavallo di inizio mese.
@@ -203,8 +230,8 @@ export const hasContiguousRestInMonth = (
   });
 
   requests.forEach((r) => {
-    if (r.requesterId === employeeId && r.status === 'approved' && r.type === 'leave') {
-      offDates.add(r.shiftDate);
+    if (r.requesterId === employeeId && r.status === 'approved' && (r.type === 'leave' || r.type === 'sick')) {
+      expandRequestDates(r.shiftDate, r.endDate).forEach((d) => offDates.add(d));
     }
   });
 
@@ -1206,18 +1233,19 @@ export const generateWeeklySchedule = ({
       });
   }
 
-  // 2. Mappe delle richieste approvate (ferie, malattia, cambi orario)
+  // 2. Mappe delle richieste approvate (ferie, malattia, cambi orario — con supporto multi-giorno)
   const approvedLeavesMap = new Map<string, ShiftRequest>();
   const approvedScheduleChangesMap = new Map<string, ShiftRequest>();
 
   requests
     .filter((r) => r.status === 'approved')
     .forEach((r) => {
-      const key = `${r.requesterId}_${r.shiftDate}`;
-      if (r.type === 'leave') {
-        approvedLeavesMap.set(key, r);
+      if (r.type === 'leave' || r.type === 'sick') {
+        expandRequestDates(r.shiftDate, r.endDate).forEach((d) => {
+          approvedLeavesMap.set(`${r.requesterId}_${d}`, r);
+        });
       } else if (r.type === 'schedule_change') {
-        approvedScheduleChangesMap.set(key, r);
+        approvedScheduleChangesMap.set(`${r.requesterId}_${r.shiftDate}`, r);
       }
     });
 
@@ -1392,14 +1420,16 @@ export const generateWeeklySchedule = ({
             }
           }
         } else if (leaveReq) {
-          const isMalattia = leaveReq.reason.toLowerCase().includes('malatt');
+          const isMalattia = leaveReq.type === 'sick' || leaveReq.reason.toLowerCase().includes('malatt');
           shifts.push({
             id: `shift-${emp.id}-${dateStr}`,
             employeeId: emp.id,
             locationId,
             date: dateStr,
             type: isMalattia ? 'malattia' : 'ferie',
-            areaNote: isMalattia ? 'Malattia certificata' : (leaveReq.reason || 'Ferie concordate'),
+            areaNote: isMalattia
+              ? (leaveReq.protocolNumber ? `Malattia (PUC ${leaveReq.protocolNumber})` : 'Malattia certificata')
+              : (leaveReq.reason || 'Ferie concordate'),
           });
           workerDayCounter[emp.id]++;
           dayAssignedEmpIds.add(emp.id);
@@ -1429,14 +1459,16 @@ export const generateWeeklySchedule = ({
 
       // B) Richiesta approvata di ferie o malattia
       if (leaveReq) {
-        const isMalattia = leaveReq.reason.toLowerCase().includes('malatt');
+        const isMalattia = leaveReq.type === 'sick' || leaveReq.reason.toLowerCase().includes('malatt');
         shifts.push({
           id: `shift-${emp.id}-${dateStr}`,
           employeeId: emp.id,
           locationId,
           date: dateStr,
           type: isMalattia ? 'malattia' : 'ferie',
-          areaNote: isMalattia ? 'Malattia certificata' : (leaveReq.reason || 'Ferie concordate'),
+          areaNote: isMalattia
+            ? (leaveReq.protocolNumber ? `Malattia (PUC ${leaveReq.protocolNumber})` : 'Malattia certificata')
+            : (leaveReq.reason || 'Ferie concordate'),
         });
         workerDayCounter[emp.id]++;
         dayAssignedEmpIds.add(emp.id);
@@ -1806,8 +1838,8 @@ export const generateMonthlySchedule = ({
   }
 
   // Se overwriteExisting è true, filtriamo via i turni esistenti per la sede corrente
-  // nel periodo del mese MA PRESERVIAMO SEMPRE i giorni passati (s.date < todayStr).
-  // In questo modo, solo i turni da oggi in avanti vengono rigenerati.
+  // nel periodo del mese MA PRESERVIAMO SEMPRE i giorni passati (s.date < todayStr)
+  // e gli scambi turno già approvati dalla Direzione (override manuale da scambio).
   const baseExisting = overwriteExisting
     ? (existingShifts || []).filter((s) => {
         if (s.locationId !== locationId) return true;
@@ -1815,8 +1847,16 @@ export const generateMonthlySchedule = ({
           s.date.startsWith(monthPrefix) ||
           (s.date >= firstSundayStr && s.date <= lastDayStr);
         if (!isInMonthRange) return true;
-        // Turno nel range del mese: preservalo se appartiene al passato
-        return s.date < todayStr;
+        // Preserva i turni passati e gli scambi turno approvati
+        if (s.date < todayStr) return true;
+        if (
+          s.isManualOverride &&
+          s.areaNote &&
+          (s.areaNote.startsWith('Scambio turno') || s.areaNote.startsWith('Riposo per scambio'))
+        ) {
+          return true;
+        }
+        return false;
       })
     : (existingShifts || []);
 

@@ -19,6 +19,7 @@ interface AppHeaderProps {
   employees?: Employee[];
   onSaveEmployee?: (emp: Employee) => void;
   onOpenTutorial?: () => void;
+  onOpenPageTutorial?: () => void;
   onRefreshShifts?: () => Promise<void> | void;
 }
 
@@ -30,6 +31,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   employees = [],
   onSaveEmployee,
   onOpenTutorial,
+  onOpenPageTutorial,
   onRefreshShifts,
 }) => {
   const isManagerAccount = Boolean(
@@ -183,6 +185,18 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
 
           {/* Right Action Tools & User Profile Dropdown */}
           <div className="flex items-center gap-2">
+            {(onOpenPageTutorial || onOpenTutorial) && (
+              <button
+                type="button"
+                onClick={onOpenPageTutorial || onOpenTutorial}
+                className="w-8 h-8 rounded-full bg-black/20 hover:bg-black/30 active:scale-95 text-white flex items-center justify-center transition-all border border-white/10 backdrop-blur-sm cursor-pointer shadow-sm"
+                title="Guida rapida per questa pagina"
+                aria-label="Guida di questa pagina"
+              >
+                <HelpCircle size={15} className="text-emerald-200" />
+              </button>
+            )}
+
             {onRefreshShifts && (
               <button
                 type="button"
@@ -259,7 +273,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 py-2 px-2.5 rounded-xl text-left text-nicora-text hover:bg-nicora-sage-light text-xs font-medium transition-colors cursor-pointer"
                         >
                           <HelpCircle size={15} className="text-nicora-teal shrink-0" />
-                          <span>Guida rapida all'app</span>
+                          <span>Guida completa all&apos;app</span>
                         </button>
                       )}
 

@@ -37,10 +37,12 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
 export function mapDbToEmployee(row: any): Employee {
   const locId = row.location_id as LocationId;
   const normalizedRole = normalizeDepartment(row.role, locId) || row.role;
+  const rawPin = typeof row.pin === 'string' ? row.pin.trim() : undefined;
+  const isBcryptHash = Boolean(rawPin && /^\$2[aby]\$/.test(rawPin));
   const hasCustom =
     typeof row.has_custom_pin === 'boolean'
       ? row.has_custom_pin
-      : Boolean(row.pin && row.pin !== '1234' && row.pin !== '123' && row.pin !== 'admin');
+      : isBcryptHash || Boolean(rawPin && rawPin !== '1234' && rawPin !== '123' && rawPin !== 'admin');
 
   return {
     id: row.id,
@@ -51,7 +53,7 @@ export function mapDbToEmployee(row: any): Employee {
     avatar: row.avatar || row.name.slice(0, 2).toUpperCase(),
     email: row.email,
     phone: row.phone || undefined,
-    password: row.pin ? normalizePin(row.pin) : undefined,
+    password: rawPin && !isBcryptHash ? normalizePin(rawPin) : undefined,
     hasCustomPin: hasCustom,
     isManager: Boolean(row.is_manager),
     isOwner: Boolean(row.is_owner) || row.id === 'emp-gz-4' || row.email === 'vittore@nicora.eu' || row.email === 'vittore@nicoragarden.it',
@@ -131,6 +133,11 @@ export function mapDbToRequest(row: any): ShiftRequest {
     tStart?: string;
     tEnd?: string;
   } = {};
+  let scheduleMeta: {
+    start?: string;
+    end?: string;
+  } = {};
+  let extractedPuc: string | undefined = undefined;
 
   // Estrai metadati scambio se presenti
   const metaMatch = rawNote.match(/\[META_SCAMBIO:(\{.*?\})\]/);
@@ -141,6 +148,24 @@ export function mapDbToRequest(row: any): ShiftRequest {
       // ignora errori di parsing
     }
     rawNote = rawNote.replace(metaMatch[0], '').trim();
+  }
+
+  // Estrai metadati variazione orario se presenti
+  const orarioMatch = rawNote.match(/\[META_ORARIO:(\{.*?\})\]/);
+  if (orarioMatch) {
+    try {
+      scheduleMeta = JSON.parse(orarioMatch[1]);
+    } catch {
+      // ignora errori di parsing
+    }
+    rawNote = rawNote.replace(orarioMatch[0], '').trim();
+  }
+
+  // Estrai numero protocollo INPS / PUC se codificato in manager_note
+  const pucMatch = rawNote.match(/\[META_PUC:(.*?)\]/);
+  if (pucMatch) {
+    extractedPuc = pucMatch[1].trim() || undefined;
+    rawNote = rawNote.replace(pucMatch[0], '').trim();
   }
 
   // Estrai nota del collega se presente
@@ -168,6 +193,7 @@ export function mapDbToRequest(row: any): ShiftRequest {
   }
 
   const managerNote = rawNote || undefined;
+  const isRangeAbsence = reqType === 'leave' || reqType === 'sick';
 
   return {
     id: row.id,
@@ -176,14 +202,17 @@ export function mapDbToRequest(row: any): ShiftRequest {
     type: reqType,
     targetEmployeeId: row.target_employee_id || undefined,
     shiftDate: row.shift_date,
-    targetShiftDate: row.target_shift_date || undefined,
+    endDate: isRangeAbsence && row.target_shift_date ? row.target_shift_date : undefined,
+    targetShiftDate: !isRangeAbsence && row.target_shift_date ? row.target_shift_date : undefined,
     requesterDepartment: swapMeta.rDept || undefined,
     requesterStartTime: swapMeta.rStart || undefined,
     requesterEndTime: swapMeta.rEnd || undefined,
     targetDepartment: swapMeta.tDept || undefined,
     targetStartTime: swapMeta.tStart || undefined,
     targetEndTime: swapMeta.tEnd || undefined,
-    protocolNumber: row.protocol_number || undefined,
+    requestedStartTime: scheduleMeta.start || row.requested_start_time || undefined,
+    requestedEndTime: scheduleMeta.end || row.requested_end_time || undefined,
+    protocolNumber: extractedPuc || row.protocol_number || undefined,
     reason: row.reason,
     status: status,
     createdAt: row.created_at ? new Date(row.created_at).toLocaleDateString('it-IT') : 'Oggi',
@@ -206,6 +235,23 @@ export function mapRequestToDb(req: ShiftRequest) {
     const subtypeTag = `[SUBTYPE:${req.type}]`;
     if (!noteParts.some((p) => p.includes(subtypeTag))) {
       noteParts.push(subtypeTag);
+    }
+  }
+
+  // Preserva gli orari richiesti per la variazione orario (nessuna colonna dedicata su DB)
+  if (req.type === 'schedule_change' && (req.requestedStartTime || req.requestedEndTime)) {
+    const orarioJson = JSON.stringify({
+      start: req.requestedStartTime,
+      end: req.requestedEndTime,
+    });
+    noteParts.push(`[META_ORARIO:${orarioJson}]`);
+  }
+
+  // Preserva il numero protocollo INPS / PUC per la malattia
+  if (req.type === 'sick' && req.protocolNumber && req.protocolNumber.trim()) {
+    const safePuc = req.protocolNumber.trim().replace(/[[\]]/g, '');
+    if (safePuc) {
+      noteParts.push(`[META_PUC:${safePuc}]`);
     }
   }
 
@@ -243,6 +289,12 @@ export function mapRequestToDb(req: ShiftRequest) {
 
   // Per compatibilità con vincolo CHECK (type IN ('swap', 'leave')) sul DB
   const dbType = req.type === 'swap' ? 'swap' : 'leave';
+  const dbTargetDate =
+    req.type === 'swap'
+      ? req.targetShiftDate || null
+      : (req.type === 'leave' || req.type === 'sick') && req.endDate && req.endDate > req.shiftDate
+      ? req.endDate
+      : null;
 
   return {
     id: req.id,
@@ -251,7 +303,7 @@ export function mapRequestToDb(req: ShiftRequest) {
     type: dbType,
     target_employee_id: req.targetEmployeeId || null,
     shift_date: req.shiftDate,
-    target_shift_date: req.targetShiftDate || null,
+    target_shift_date: dbTargetDate,
     reason: req.reason,
     status: dbStatus,
     manager_note: noteParts.join(' ').trim() || null,

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Employee, LocationId, Shift, ShiftRequest, ShiftRequestStatus, ShiftRequestType } from '../../domain/types';
 import { CONTINUATO_SLOTS } from '../../domain/rules';
-import { formatItalianDate } from '../../engine/schedulerEngine';
+import { countRequestDays, formatItalianDate } from '../../engine/schedulerEngine';
 import { 
   AlertTriangle,
   ArrowLeftRight, 
@@ -52,9 +52,19 @@ export const LeaveRequestsDesktop: React.FC<LeaveRequestsDesktopProps> = ({
   const [shiftDate, setShiftDate] = useState<string>(() =>
     new Date(Date.now() + 86400000 * 2).toISOString().split('T')[0]
   );
+  const [endDate, setEndDate] = useState<string>(() =>
+    new Date(Date.now() + 86400000 * 2).toISOString().split('T')[0]
+  );
   const [targetShiftDate, setTargetShiftDate] = useState<string>(() =>
     new Date(Date.now() + 86400000 * 3).toISOString().split('T')[0]
   );
+
+  const handleShiftDateChange = (nextDate: string) => {
+    setEndDate((prevEnd) => (prevEnd === shiftDate || prevEnd < nextDate ? nextDate : prevEnd));
+    setShiftDate(nextDate);
+  };
+
+  const selectedRangeDays = countRequestDays(shiftDate, endDate);
 
   // Turno effettivo del richiedente nel giorno shiftDate
   const myRawShiftOnDate = shifts.find(
@@ -121,7 +131,7 @@ export const LeaveRequestsDesktop: React.FC<LeaveRequestsDesktopProps> = ({
   // Pulisce eventuali errori quando l'utente modifica i campi
   useEffect(() => {
     setErrorMsg(null);
-  }, [requestType, shiftDate, targetShiftDate, targetEmployeeId]);
+  }, [requestType, shiftDate, endDate, targetShiftDate, targetEmployeeId]);
 
   const storeRequests = requests.filter((r) => r.locationId === activeLocation);
   // Privacy collaboratore: un dipendente normale vede ESCLUSIVAMENTE le proprie richieste o scambi in cui è destinatario
@@ -276,19 +286,33 @@ export const LeaveRequestsDesktop: React.FC<LeaveRequestsDesktopProps> = ({
       return;
     }
 
+    if ((requestType === 'leave' || requestType === 'sick') && endDate < shiftDate) {
+      setErrorMsg('La data di fine non può essere precedente alla data di inizio.');
+      return;
+    }
+
+    const effectiveEndDate =
+      (requestType === 'leave' || requestType === 'sick') && endDate > shiftDate
+        ? endDate
+        : undefined;
+
     onSubmitRequest({
       requesterId: currentEmployeeId,
       locationId: activeLocation,
       type: requestType,
       shiftDate,
+      endDate: effectiveEndDate,
       requestedStartTime: requestType === 'schedule_change' ? requestedStartTime : undefined,
       requestedEndTime: requestType === 'schedule_change' ? requestedEndTime : undefined,
       protocolNumber: requestType === 'sick' ? protocolNumber : undefined,
       reason,
     });
 
+    const daysLabel = selectedRangeDays === 1 ? '1 giorno' : `${selectedRangeDays} giorni`;
     if (requestType === 'sick') {
-      setSuccessMsg('Segnalazione assenza per malattia registrata e trasmessa alla Direzione.');
+      setSuccessMsg(`Segnalazione assenza per malattia (${daysLabel}) registrata e trasmessa alla Direzione.`);
+    } else if (requestType === 'leave') {
+      setSuccessMsg(`Richiesta ferie/permesso (${daysLabel}) inoltrata alla direzione di ${locationInfo?.shortName || activeLocation} per la revisione.`);
     } else {
       setSuccessMsg(`Richiesta inoltrata alla direzione di ${locationInfo?.shortName || activeLocation} per la revisione.`);
     }
@@ -319,7 +343,7 @@ export const LeaveRequestsDesktop: React.FC<LeaveRequestsDesktopProps> = ({
 
   const locationAddress = activeLocation === 'gazzada' 
     ? 'Viale Gallarate 26, Gazzada Schianno (VA)' 
-    : 'Via Carnia 2, Varese (VA)';
+    : 'Via Carnia 133, Varese (VA)';
 
   return (
     <div className="max-w-[1280px] w-full mx-auto space-y-7 pb-16">
@@ -567,14 +591,37 @@ export const LeaveRequestsDesktop: React.FC<LeaveRequestsDesktopProps> = ({
 
             {/* Banner esplicativi per tipo */}
             {requestType === 'swap' && (
-              <div className="bg-orange-50/80 border border-orange-200 rounded-xl p-3.5 flex items-start gap-3 text-xs text-orange-950">
-                <Info size={18} className="text-nicora-orange shrink-0 mt-0.5" />
-                <div className="space-y-0.5">
-                  <p className="font-bold">Workflow di Scambio a Due Passaggi:</p>
-                  <p className="text-orange-900 leading-relaxed">
-                    Seleziona la data del tuo turno da scambiare e la data del turno del collega. Il sistema rileva automaticamente il tuo reparto assegnato e ti mostra solo i colleghi effettivamente in turno in quella data con il loro reparto reale.
-                  </p>
+              <div className="bg-orange-50/80 border border-orange-200 rounded-xl p-3.5 text-xs text-orange-950 space-y-2.5">
+                <div className="flex items-center gap-2 font-bold text-orange-950">
+                  <Info size={16} className="text-nicora-orange shrink-0" />
+                  <span>Come funziona lo scambio turno (3 passaggi)</span>
                 </div>
+                <ol className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] text-orange-900">
+                  <li className="bg-white/80 border border-orange-200/80 rounded-lg p-2 flex items-start gap-2">
+                    <span className="w-5 h-5 rounded-full bg-nicora-orange text-white font-bold text-[10px] flex items-center justify-center shrink-0">
+                      1
+                    </span>
+                    <span>
+                      <strong>Proponi:</strong> scegli il tuo turno da cedere e il turno del collega che vuoi prendere.
+                    </span>
+                  </li>
+                  <li className="bg-white/80 border border-orange-200/80 rounded-lg p-2 flex items-start gap-2">
+                    <span className="w-5 h-5 rounded-full bg-nicora-orange text-white font-bold text-[10px] flex items-center justify-center shrink-0">
+                      2
+                    </span>
+                    <span>
+                      <strong>Accetta il collega:</strong> il collega riceve la proposta nella sua app e deve confermarla.
+                    </span>
+                  </li>
+                  <li className="bg-white/80 border border-orange-200/80 rounded-lg p-2 flex items-start gap-2">
+                    <span className="w-5 h-5 rounded-full bg-nicora-teal text-white font-bold text-[10px] flex items-center justify-center shrink-0">
+                      3
+                    </span>
+                    <span>
+                      <strong>Approva la Direzione:</strong> solo dopo l&apos;ok del collega passa in Direzione e i turni si invertono sul tabellone.
+                    </span>
+                  </li>
+                </ol>
               </div>
             )}
 
@@ -595,21 +642,45 @@ export const LeaveRequestsDesktop: React.FC<LeaveRequestsDesktopProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block font-semibold text-neutral-700 mb-1">
-                    {requestType === 'sick' ? 'Data inizio assenza:' : 'Data turno da variare / scambiare:'}
+                    {requestType === 'leave'
+                      ? 'Dal giorno:'
+                      : requestType === 'sick'
+                      ? 'Data inizio malattia:'
+                      : requestType === 'swap'
+                      ? 'Data del tuo turno da cedere:'
+                      : 'Data del turno da modificare:'}
                   </label>
                   <input
                     type="date"
                     value={shiftDate}
-                    onChange={(e) => setShiftDate(e.target.value)}
+                    onChange={(e) => handleShiftDateChange(e.target.value)}
                     className="w-full bg-neutral-50 border border-nicora-sage-border rounded-xl px-4 py-2.5 text-neutral-800 font-semibold text-xs focus:ring-2 focus:ring-nicora-teal focus:outline-none"
                     required
                   />
                 </div>
 
+                {(requestType === 'leave' || requestType === 'sick') && (
+                  <div>
+                    <label className="block font-semibold text-neutral-700 mb-1">
+                      {requestType === 'leave' ? 'Al giorno (incluso):' : 'Data fine prevista (inclusa):'}
+                    </label>
+                    <input
+                      type="date"
+                      value={endDate}
+                      min={shiftDate}
+                      onChange={(e) => setEndDate(e.target.value)}
+                      className={`w-full bg-neutral-50 border border-nicora-sage-border rounded-xl px-4 py-2.5 text-neutral-800 font-semibold text-xs focus:ring-2 focus:outline-none ${
+                        requestType === 'sick' ? 'focus:ring-rose-500' : 'focus:ring-nicora-teal'
+                      }`}
+                      required
+                    />
+                  </div>
+                )}
+
                 {requestType === 'swap' && (
                   <div>
                     <label className="block font-semibold text-neutral-700 mb-1">
-                      Data del turno del collega in cambio:
+                      Data del turno del collega da prendere:
                     </label>
                     <input
                       type="date"
@@ -620,22 +691,38 @@ export const LeaveRequestsDesktop: React.FC<LeaveRequestsDesktopProps> = ({
                     />
                   </div>
                 )}
-
-                {requestType === 'sick' && (
-                  <div>
-                    <label className="block font-semibold text-neutral-700 mb-1">
-                      Numero Protocollo INPS / PUC (opzionale):
-                    </label>
-                    <input
-                      type="text"
-                      value={protocolNumber}
-                      onChange={(e) => setProtocolNumber(e.target.value)}
-                      placeholder="Es. PUC 12345678"
-                      className="w-full bg-neutral-50 border border-nicora-sage-border rounded-xl px-4 py-2.5 text-neutral-800 text-xs focus:ring-2 focus:ring-rose-500 focus:outline-none"
-                    />
-                  </div>
-                )}
               </div>
+
+              {(requestType === 'leave' || requestType === 'sick') && (
+                <div className="flex items-center justify-between text-[11px] text-neutral-500 bg-neutral-50/90 border border-nicora-sage-border/80 rounded-xl px-3.5 py-2 -mt-1">
+                  <span>
+                    Durata selezionata:{' '}
+                    <strong className={requestType === 'sick' ? 'text-rose-700' : 'text-nicora-teal'}>
+                      {selectedRangeDays} {selectedRangeDays === 1 ? 'giorno' : 'giorni'}
+                    </strong>
+                  </span>
+                  {selectedRangeDays > 1 && (
+                    <span className="text-[11px] font-medium text-neutral-600">
+                      dal {formatItalianDate(shiftDate)} al {formatItalianDate(endDate)}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {requestType === 'sick' && (
+                <div>
+                  <label className="block font-semibold text-neutral-700 mb-1">
+                    Numero Protocollo INPS / PUC (opzionale):
+                  </label>
+                  <input
+                    type="text"
+                    value={protocolNumber}
+                    onChange={(e) => setProtocolNumber(e.target.value)}
+                    placeholder="Es. PUC 12345678"
+                    className="w-full bg-neutral-50 border border-nicora-sage-border rounded-xl px-4 py-2.5 text-neutral-800 text-xs focus:ring-2 focus:ring-rose-500 focus:outline-none"
+                  />
+                </div>
+              )}
 
               {/* Riepilogo turno richiedente + Selettore collega filtrato per i presenti nel giorno targetShiftDate */}
               {requestType === 'swap' && (
@@ -923,7 +1010,11 @@ export const LeaveRequestsDesktop: React.FC<LeaveRequestsDesktopProps> = ({
                                   : 'Variazione Orario'}
                               </span>
                             </div>
-                            <span className="text-[11px] text-neutral-400">Data richiesta: {formatItalianDate(req.shiftDate)}</span>
+                            <span className="text-[11px] text-neutral-400">
+                              {req.endDate && req.endDate > req.shiftDate
+                                ? `Periodo: dal ${formatItalianDate(req.shiftDate)} al ${formatItalianDate(req.endDate)} (${countRequestDays(req.shiftDate, req.endDate)} giorni)`
+                                : `Data richiesta: ${formatItalianDate(req.shiftDate)}`}
+                            </span>
                           </div>
                         </div>
 

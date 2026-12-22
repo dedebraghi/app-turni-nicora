@@ -27,6 +27,7 @@ export interface MobileHeaderProps {
   onLogout?: () => void;
   onSaveEmployee?: (emp: Employee) => void;
   onOpenTutorial?: () => void;
+  onOpenPageTutorial?: () => void;
   onRefreshShifts?: () => Promise<void> | void;
 }
 
@@ -40,6 +41,7 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
   onLogout,
   onSaveEmployee,
   onOpenTutorial,
+  onOpenPageTutorial,
   onRefreshShifts,
 }) => {
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
@@ -158,6 +160,15 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
     }
   };
 
+  const handleOpenPageTutorialClick = () => {
+    setIsProfileMenuOpen(false);
+    if (onOpenPageTutorial) {
+      onOpenPageTutorial();
+    } else {
+      window.dispatchEvent(new CustomEvent('nicora:open-page-tutorial'));
+    }
+  };
+
   return (
     <>
       <header className="fixed top-0 inset-x-0 z-40 bg-nicora-teal-dark/95 backdrop-blur-xl text-white shadow-clean border-b border-white/10 pt-safe">
@@ -193,19 +204,29 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
             </button>
           </div>
 
-          {/* Destra: Tasto Aggiorna & Avatar Profilo */}
+          {/* Destra: Guida Pagina, Tasto Aggiorna & Avatar Profilo */}
           <div className="flex items-center gap-1.5 flex-shrink-0">
+            <button
+              type="button"
+              onClick={handleOpenPageTutorialClick}
+              className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/15 active:scale-95 text-white flex items-center justify-center transition-all border border-white/10 cursor-pointer"
+              title="Guida rapida per questa pagina"
+              aria-label="Guida di questa pagina"
+            >
+              <HelpCircle size={15} className="text-white/90" />
+            </button>
+
             {onRefreshShifts && (
               <button
                 type="button"
                 onClick={handleRefresh}
                 disabled={isRefreshing}
-                className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/15 active:scale-95 text-white flex items-center justify-center transition-all border border-white/10 disabled:opacity-60 cursor-pointer"
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/15 active:scale-95 text-white flex items-center justify-center transition-all border border-white/10 disabled:opacity-60 cursor-pointer"
                 title="Sincronizza e aggiorna i turni dal server"
                 aria-label="Aggiorna turni"
               >
                 <RefreshCw
-                  size={15}
+                  size={14}
                   className={isRefreshing ? 'animate-spin text-nicora-orange-light' : 'text-white/90'}
                 />
               </button>
@@ -261,7 +282,7 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
                         className="w-full flex items-center gap-2.5 py-2 px-2.5 rounded-xl text-left text-nicora-text hover:bg-nicora-sage-light text-xs font-medium transition-colors cursor-pointer"
                       >
                         <HelpCircle size={15} className="text-nicora-teal shrink-0" />
-                        <span>Guida rapida all'app</span>
+                        <span>Guida completa all&apos;app</span>
                       </button>
 
                       <a

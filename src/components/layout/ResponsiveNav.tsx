@@ -40,7 +40,7 @@ export const ResponsiveNav: React.FC<ResponsiveNavProps> = ({
       : []),
     {
       id: 'planner',
-      label: isManagerMode ? 'Tabellone Pianificatore' : 'Settimana Completa',
+      label: 'Tabellone',
       mobileLabel: 'Tabellone',
       icon: LayoutGrid,
     },

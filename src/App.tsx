@@ -22,6 +22,7 @@ import { ActiveTab, Department, Employee, LocationId, Shift, ShiftRequest, Shift
 import { LOCATIONS } from './domain/mockData';
 import { computePrimaryRole } from './domain/rules';
 import {
+  expandRequestDates,
   formatLocalDate,
   getSundayOfWeek,
   getWeekDays,
@@ -101,6 +102,9 @@ export const App: React.FC = () => {
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [isClearModalOpen, setIsClearModalOpen] = useState(false);
   const [isTutorialManualOpen, setIsTutorialManualOpen] = useState(false);
+  const [tutorialContextTab, setTutorialContextTab] = useState<
+    'today' | 'my-shifts' | 'planner' | 'requests' | 'personnel' | null
+  >(null);
   const [emergencyTargetShift, setEmergencyTargetShift] = useState<Shift | null>(null);
 
   // Navigazione diretta da modale criticità / generazione a tabellone
@@ -114,12 +118,40 @@ export const App: React.FC = () => {
   // Toast Notifica Realtime per il collaboratore
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
-  // Ascolto evento apertura manuale tutorial anche da componenti figli profondi (es. MobileHeader)
+  const resolveTutorialTab = (
+    tab: ActiveTab
+  ): 'today' | 'my-shifts' | 'planner' | 'requests' | 'personnel' => {
+    if (tab === 'skills' || tab === 'staff') return 'personnel';
+    return tab;
+  };
+
+  const handleOpenFullTutorial = () => {
+    setTutorialContextTab(null);
+    setIsTutorialManualOpen(true);
+  };
+
+  const handleOpenPageTutorial = () => {
+    setTutorialContextTab(resolveTutorialTab(activeTab));
+    setIsTutorialManualOpen(true);
+  };
+
+  // Ascolto evento apertura manuale tutorial (completo o contestuale di pagina) da componenti figli (es. MobileHeader)
   useEffect(() => {
-    const handleOpenTutorialEvent = () => setIsTutorialManualOpen(true);
+    const handleOpenTutorialEvent = () => {
+      setTutorialContextTab(null);
+      setIsTutorialManualOpen(true);
+    };
+    const handleOpenPageTutorialEvent = () => {
+      setTutorialContextTab(resolveTutorialTab(activeTab));
+      setIsTutorialManualOpen(true);
+    };
     window.addEventListener('nicora:open-tutorial', handleOpenTutorialEvent);
-    return () => window.removeEventListener('nicora:open-tutorial', handleOpenTutorialEvent);
-  }, []);
+    window.addEventListener('nicora:open-page-tutorial', handleOpenPageTutorialEvent);
+    return () => {
+      window.removeEventListener('nicora:open-tutorial', handleOpenTutorialEvent);
+      window.removeEventListener('nicora:open-page-tutorial', handleOpenPageTutorialEvent);
+    };
+  }, [activeTab]);
 
   // Inizializzazione Cloud al mount e ad ogni cambio sessione autenticata (con fallback trasparente a locale)
   useEffect(() => {
@@ -296,13 +328,17 @@ export const App: React.FC = () => {
 
   // Sicurezza PIN: se il PIN del collaboratore loggato è stato cambiato altrove (altro dispositivo
   // o reset della Direzione), la sessione locale non è più valida e va rifatto il login.
+  // Ignora gli hash bcrypt eventualmente ricevuti via Realtime per evitare falsi logout dopo il cambio PIN.
   useEffect(() => {
     if (!session || session.user.isOwner) return;
     const cloudEmp = employees.find((e) => e.id === session.user.id);
     if (!cloudEmp) return;
+    const isHash = (val?: string) => Boolean(val && /^\$2[aby]\$/.test(val));
     const localPasswordMismatch =
       cloudEmp.password !== undefined &&
       session.user.password !== undefined &&
+      !isHash(cloudEmp.password) &&
+      !isHash(session.user.password) &&
       normalizePin(cloudEmp.password) !== normalizePin(session.user.password);
     const pinWasResetByManager =
       session.user.hasCustomPin === true && cloudEmp.hasCustomPin === false;
@@ -733,6 +769,22 @@ export const App: React.FC = () => {
     });
     setSession((prev) => (prev && prev.user.id === empToSave.id ? { ...prev, user: empToSave } : prev));
     if (session?.role === 'employee' && emp.id === session.user.id) {
+      // Se il collaboratore ha cambiato il proprio PIN dal menu profilo, rigenera subito il token di sessione
+      if (emp.password && emp.password !== session.user.password) {
+        const reAuth = await authenticateCloudEmployee(empToSave, emp.password);
+        if (reAuth.success) {
+          setSession((prev) =>
+            prev && prev.user.id === empToSave.id
+              ? {
+                  ...prev,
+                  user: empToSave,
+                  employeeToken: reAuth.employeeToken || prev.employeeToken,
+                  managerToken: reAuth.managerToken || prev.managerToken,
+                }
+              : prev
+          );
+        }
+      }
       return;
     }
     const saveResult = await saveCloudEmployee(empToSave);
@@ -892,53 +944,84 @@ export const App: React.FC = () => {
       return;
     }
 
-    // Se approvata richiesta ferie o malattia, converti automaticamente il turno
+    // Se approvata richiesta ferie o malattia, aggiorna o crea automaticamente i turni su tutto l'intervallo (anche multi-giorno)
     if (status === 'approved' && targetReq && (targetReq.type === 'leave' || targetReq.type === 'sick')) {
-      const priorShift = shifts.find(
-        (s) => s.employeeId === targetReq.requesterId && s.date === targetReq.shiftDate
-      );
-      const priorDept = priorShift?.department;
+      const targetDates = expandRequestDates(targetReq.shiftDate, targetReq.endDate);
       const newType: ShiftType = targetReq.type === 'sick' ? 'malattia' : 'ferie';
       const defaultNote = targetReq.type === 'sick'
         ? (targetReq.protocolNumber ? `Malattia (PUC ${targetReq.protocolNumber})` : 'Malattia comunicata')
         : 'Ferie concordate con la direzione';
 
       setShifts((prev) => {
-        const next = prev.map((s) => {
-          if (s.employeeId === targetReq.requesterId && s.date === targetReq.shiftDate) {
-            return {
-              ...s,
-              type: newType,
-              department: undefined,
-              startTime: undefined,
-              endTime: undefined,
-              areaNote: defaultNote,
-            };
-          }
-          return s;
+        const priorDeptsByDate = new Map<string, Department>();
+        targetDates.forEach((d) => {
+          const prior = prev.find((s) => s.employeeId === targetReq.requesterId && s.date === d);
+          if (prior?.department) priorDeptsByDate.set(d, prior.department);
         });
-        saveCloudShifts(next);
 
-        // Controllo se il reparto dell'assente è rimasto privo di personale
-        if (priorDept) {
+        let next = [...prev];
+        const changedShifts: Shift[] = [];
+
+        targetDates.forEach((d) => {
+          const normalizedId = `shift-${targetReq.requesterId}-${d}`;
+          const existingIdx = next.findIndex(
+            (s) => s.employeeId === targetReq.requesterId && s.date === d
+          );
+          const updatedShift: Shift = existingIdx >= 0
+            ? {
+                ...next[existingIdx],
+                id: normalizedId,
+                type: newType,
+                department: undefined,
+                startTime: undefined,
+                endTime: undefined,
+                areaNote: defaultNote,
+                isManualOverride: true,
+              }
+            : {
+                id: normalizedId,
+                employeeId: targetReq.requesterId,
+                locationId: targetReq.locationId,
+                date: d,
+                type: newType,
+                areaNote: defaultNote,
+                isManualOverride: true,
+              };
+
+          if (existingIdx >= 0) {
+            next[existingIdx] = updatedShift;
+          } else {
+            next.push(updatedShift);
+          }
+          changedShifts.push(updatedShift);
+        });
+
+        saveCloudShifts(changedShifts);
+
+        // Controllo se almeno un reparto dell'assente è rimasto privo di personale in una delle giornate
+        const uncoveredAlerts: string[] = [];
+        priorDeptsByDate.forEach((priorDept, d) => {
           const remainingInDept = next.filter(
             (s) =>
-              s.date === targetReq.shiftDate &&
+              s.date === d &&
               s.locationId === targetReq.locationId &&
               s.department === priorDept &&
               s.type !== 'riposo' &&
               s.type !== 'ferie' &&
               s.type !== 'malattia'
           );
-
           if (remainingInDept.length === 0) {
-            setToast({
-              id: `toast-uncovered-${Date.now()}`,
-              title: `Reparto ${priorDept} scoperto`,
-              message: `L'assenza per il ${targetReq.shiftDate} ha lasciato ${priorDept} privo di personale. Assegna un sostituto rapido.`,
-              type: 'warning',
-            });
+            uncoveredAlerts.push(`${priorDept} (${d})`);
           }
+        });
+
+        if (uncoveredAlerts.length > 0) {
+          setToast({
+            id: `toast-uncovered-${Date.now()}`,
+            title: uncoveredAlerts.length === 1 ? `Reparto scoperto` : `${uncoveredAlerts.length} presidi scoperti`,
+            message: `L'assenza approvata ha lasciato scoperti: ${uncoveredAlerts.slice(0, 3).join(', ')}. Assegna un sostituto rapido.`,
+            type: 'warning',
+          });
         }
 
         return next;
@@ -977,9 +1060,11 @@ export const App: React.FC = () => {
             : 'giornata';
         const targetLoc = targetShift?.locationId || targetReq.locationId;
 
+        const changedShifts: Shift[] = [];
         const upsertInList = (list: Shift[], updated: Shift): Shift[] => {
           const normalizedId = `shift-${updated.employeeId}-${updated.date}`;
           const normalizedShift: Shift = { ...updated, id: normalizedId };
+          changedShifts.push(normalizedShift);
           const exists = list.some(
             (s) => s.employeeId === updated.employeeId && s.date === updated.date
           );
@@ -1085,7 +1170,7 @@ export const App: React.FC = () => {
           });
         }
 
-        saveCloudShifts(next);
+        saveCloudShifts(changedShifts);
         return next;
       });
 
@@ -1100,25 +1185,48 @@ export const App: React.FC = () => {
       });
     }
 
-    // Se approvata richiesta di variazione orario / flessibilità
+    // Se approvata richiesta di variazione orario / flessibilità (upsert anche se il turno non esiste ancora)
     if (status === 'approved' && targetReq && targetReq.type === 'schedule_change') {
+      const reqEmp = employees.find((e) => e.id === targetReq.requesterId);
       setShifts((prev) => {
-        const next = prev.map((s) => {
-          if (s.employeeId === targetReq.requesterId && s.date === targetReq.shiftDate) {
-            return {
-              ...s,
-              type: (s.type === 'riposo' || s.type === 'ferie' || s.type === 'malattia') ? ('giornata' as const) : s.type,
-              department: s.department || employees.find((e) => e.id === s.employeeId)?.role || 'Cassa',
-              startTime: targetReq.requestedStartTime || s.startTime || '09:00',
-              endTime: targetReq.requestedEndTime || s.endTime || '18:30',
-              areaNote: s.areaNote ? `${s.areaNote} (Orario concordato)` : 'Orario concordato',
+        const normalizedId = `shift-${targetReq.requesterId}-${targetReq.shiftDate}`;
+        const existingIdx = prev.findIndex(
+          (s) => s.employeeId === targetReq.requesterId && s.date === targetReq.shiftDate
+        );
+        const existing = existingIdx >= 0 ? prev[existingIdx] : undefined;
+        const updatedShift: Shift = existing
+          ? {
+              ...existing,
+              id: normalizedId,
+              type: (existing.type === 'riposo' || existing.type === 'ferie' || existing.type === 'malattia') ? ('giornata' as const) : existing.type,
+              department: existing.department || reqEmp?.role || 'Cassa',
+              startTime: targetReq.requestedStartTime || existing.startTime || '09:00',
+              endTime: targetReq.requestedEndTime || existing.endTime || '18:30',
+              areaNote: existing.areaNote && !existing.areaNote.includes('(Orario concordato)')
+                ? `${existing.areaNote} (Orario concordato)`
+                : (existing.areaNote || 'Orario concordato'),
+              isCustomHours: true,
+              isManualOverride: true,
+            }
+          : {
+              id: normalizedId,
+              employeeId: targetReq.requesterId,
+              locationId: targetReq.locationId,
+              date: targetReq.shiftDate,
+              type: 'giornata',
+              department: reqEmp?.role || 'Cassa',
+              startTime: targetReq.requestedStartTime || '09:00',
+              endTime: targetReq.requestedEndTime || '18:30',
+              areaNote: 'Orario concordato',
               isCustomHours: true,
               isManualOverride: true,
             };
-          }
-          return s;
-        });
-        saveCloudShifts(next);
+
+        const next = existingIdx >= 0
+          ? prev.map((s, idx) => (idx === existingIdx ? updatedShift : s))
+          : [...prev, updatedShift];
+
+        saveCloudShifts([updatedShift]);
         return next;
       });
     }
@@ -1227,7 +1335,8 @@ export const App: React.FC = () => {
         onChangeLocation={setActiveLocation}
         employees={employees}
         onSaveEmployee={handleSaveEmployee}
-        onOpenTutorial={() => setIsTutorialManualOpen(true)}
+        onOpenTutorial={handleOpenFullTutorial}
+        onOpenPageTutorial={handleOpenPageTutorial}
         onRefreshShifts={handleRefreshShifts}
       />
 
@@ -1257,7 +1366,7 @@ export const App: React.FC = () => {
             onLogout={handleLogout}
             onSaveEmployee={handleSaveEmployee}
             onRefreshShifts={handleRefreshShifts}
-            onOpenTutorial={() => setIsTutorialManualOpen(true)}
+            onOpenTutorial={handleOpenFullTutorial}
             onOpenPlanner={() => setActiveTab('planner')}
           />
         )}
@@ -1273,7 +1382,7 @@ export const App: React.FC = () => {
             onLogout={handleLogout}
             onSaveEmployee={handleSaveEmployee}
             onRefreshShifts={handleRefreshShifts}
-            onOpenTutorial={() => setIsTutorialManualOpen(true)}
+            onOpenTutorial={handleOpenFullTutorial}
           />
         )}
 
@@ -1308,7 +1417,7 @@ export const App: React.FC = () => {
             ignoredGapIds={ignoredGapIds}
             onIgnoreGap={handleIgnoreGap}
             onRefreshShifts={handleRefreshShifts}
-            onOpenTutorial={() => setIsTutorialManualOpen(true)}
+            onOpenTutorial={handleOpenFullTutorial}
           />
         )}
 
@@ -1328,7 +1437,7 @@ export const App: React.FC = () => {
             onLogout={handleLogout}
             onSaveEmployee={handleSaveEmployee}
             onRefreshShifts={handleRefreshShifts}
-            onOpenTutorial={() => setIsTutorialManualOpen(true)}
+            onOpenTutorial={handleOpenFullTutorial}
           />
         )}
 
@@ -1346,7 +1455,7 @@ export const App: React.FC = () => {
             onArchiveEmployee={handleArchiveEmployee}
             onDeleteEmployee={handleDeleteEmployee}
             onRefreshShifts={handleRefreshShifts}
-            onOpenTutorial={() => setIsTutorialManualOpen(true)}
+            onOpenTutorial={handleOpenFullTutorial}
             onUpdateSkillsAndHours={(empId, newSkills, newHours) => {
               let updatedTarget: Employee | null = null;
               setEmployees((prev) =>
@@ -1443,12 +1552,17 @@ export const App: React.FC = () => {
         shifts={shifts}
       />
 
-      {/* Tutorial Introduttivo (Mobile-first Bottom Sheet con memorizzazione sincrona) */}
+      {/* Tutorial Introduttivo & Guida Contestuale per Pagina */}
       <OnboardingTutorial
         userRole={isManagerMode ? 'admin' : 'staff'}
         userId={session.user.id}
         forceOpen={isTutorialManualOpen}
-        onClose={() => setIsTutorialManualOpen(false)}
+        contextTab={tutorialContextTab}
+        onSwitchToFullTour={() => setTutorialContextTab(null)}
+        onClose={() => {
+          setIsTutorialManualOpen(false);
+          setTutorialContextTab(null);
+        }}
       />
 
       {/* Toast Notifiche Realtime */}

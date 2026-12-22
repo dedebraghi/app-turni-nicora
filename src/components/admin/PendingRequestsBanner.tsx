@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Employee, Shift, ShiftRequest } from '../../domain/types';
-import { formatItalianDate } from '../../engine/schedulerEngine';
+import { countRequestDays, formatItalianDate } from '../../engine/schedulerEngine';
 import { ArrowLeftRight, CalendarOff, CheckCircle2, ChevronLeft, ChevronRight, Clock, X, XCircle } from 'lucide-react';
 
 interface PendingRequestsBannerProps {
@@ -113,7 +113,19 @@ export const PendingRequestsBanner: React.FC<PendingRequestsBannerProps> = ({
           </div>
 
           <span className="text-xs font-bold text-neutral-600 bg-white/80 px-2 py-0.5 rounded-lg border border-amber-200">
-            Data: <strong>{formatItalianDate(currentReq.shiftDate)}</strong>
+            {currentReq.endDate && currentReq.endDate > currentReq.shiftDate ? (
+              <>
+                Periodo:{' '}
+                <strong>
+                  {formatItalianDate(currentReq.shiftDate)} → {formatItalianDate(currentReq.endDate)}
+                </strong>{' '}
+                ({countRequestDays(currentReq.shiftDate, currentReq.endDate)} gg)
+              </>
+            ) : (
+              <>
+                Data: <strong>{formatItalianDate(currentReq.shiftDate)}</strong>
+              </>
+            )}
           </span>
         </div>
 
@@ -145,10 +157,14 @@ export const PendingRequestsBanner: React.FC<PendingRequestsBannerProps> = ({
         )}
 
         {currentReq.type === 'sick' && (
-          <p className="text-rose-900 font-medium flex items-center gap-1 bg-rose-50 p-1.5 rounded-lg border border-rose-200 text-rose-900">
+          <p className="text-rose-900 font-medium flex items-center gap-1 bg-rose-50 p-1.5 rounded-lg border border-rose-200">
             <CalendarOff size={13} className="text-rose-700" />
             <span>
-              Assenza per malattia {currentReq.protocolNumber ? `(PUC ${currentReq.protocolNumber})` : ''}
+              Assenza per malattia
+              {currentReq.endDate && currentReq.endDate > currentReq.shiftDate
+                ? ` (${countRequestDays(currentReq.shiftDate, currentReq.endDate)} giorni)`
+                : ''}
+              {currentReq.protocolNumber ? ` · PUC ${currentReq.protocolNumber}` : ''}
             </span>
           </p>
         )}
@@ -156,7 +172,11 @@ export const PendingRequestsBanner: React.FC<PendingRequestsBannerProps> = ({
         {currentReq.type === 'leave' && (
           <p className="text-amber-900 font-medium flex items-center gap-1 bg-white/70 p-1.5 rounded-lg border border-amber-200/60">
             <CalendarOff size={13} className="text-nicora-teal" />
-            <span>Richiesta assenza/ferie per l'intera giornata</span>
+            <span>
+              {currentReq.endDate && currentReq.endDate > currentReq.shiftDate
+                ? `Richiesta ferie / permessi per ${countRequestDays(currentReq.shiftDate, currentReq.endDate)} giorni (dal ${formatItalianDate(currentReq.shiftDate)} al ${formatItalianDate(currentReq.endDate)})`
+                : "Richiesta assenza/ferie per l'intera giornata"}
+            </span>
           </p>
         )}
 
