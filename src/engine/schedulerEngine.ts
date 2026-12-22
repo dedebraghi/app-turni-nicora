@@ -269,13 +269,16 @@ export const getShiftHours = (shift: Shift, mode: ScheduleMode = 'standard'): nu
     const [startH, startM] = shift.startTime.split(':').map(Number);
     const [endH, endM] = shift.endTime.split(':').map(Number);
     const rawDiff = (endH + endM / 60) - (startH + startM / 60);
+    const isContinuatoSlot = CONTINUATO_SLOTS.some(
+      (slot) => slot.start === shift.startTime && slot.end === shift.endTime
+    );
 
     // Orario standard spezzato (es. 08:30 - 19:30): 8 ore contrattuali con pausa pranzo
-    if (shift.type === 'giornata' && !shift.isCustomHours && mode === 'standard') {
+    if (shift.type === 'giornata' && !shift.isCustomHours && mode === 'standard' && !isContinuatoSlot) {
       return 8;
     }
     // Orario continuato (es. 09:00 - 17:30 = 8.5h di presenza con 30 min di pausa): 8 ore effettive
-    if (shift.type === 'giornata' && mode === 'continuato') {
+    if (shift.type === 'giornata' && (mode === 'continuato' || isContinuatoSlot)) {
       return 8;
     }
 
@@ -524,6 +527,15 @@ export const detectDepartmentHourlyGap = (
     };
   }
 
+  // 1b. Se almeno un turno nel reparto è uno slot pieno dell'orario continuato Nicora
+  // (09:00-17:30, 10:00-18:30, 11:00-19:00), la giornata continuata del reparto è regolarmente presidiata
+  const hasFullContinuatoShift = deptShifts.some((s) =>
+    CONTINUATO_SLOTS.some((slot) => slot.start === s.startTime && slot.end === s.endTime)
+  );
+  if (hasFullContinuatoShift) {
+    return null;
+  }
+
   // Verifica della copertura oraria nei singoli slot di 30 minuti
   const coversSlot = (s: Shift, min: number): boolean => {
     // Se ha orari espliciti personalizzati o terminazione diversa da orario standard
@@ -570,8 +582,25 @@ export const detectDepartmentHourlyGap = (
   const morningMissing = uncoveredSlots.some((m) => m < 750);
   const afternoonMissing = uncoveredSlots.some((m) => m >= 870);
 
-  // Se mancano sia mattina che pomeriggio, è di fatto critica
+  // Se mancano sia una fascia del mattino sia una del pomeriggio MA c'è comunque personale in turno,
+  // è una scopertura parziale (non "tutto il giorno"!) con orari reali mostrati in modo chiaro
   if (morningMissing && afternoonMissing) {
+    const formatMinutes = (mins: number) =>
+      `${Math.floor(mins / 60).toString().padStart(2, '0')}:${(mins % 60).toString().padStart(2, '0')}`;
+    const validStarts = deptShifts
+      .map((s) => {
+        if (!s.startTime) return 510;
+        const [h, m] = s.startTime.split(':').map(Number);
+        return h * 60 + m;
+      });
+    const validEnds = deptShifts
+      .map((s) => {
+        if (!s.endTime) return 1170;
+        const [h, m] = s.endTime.split(':').map(Number);
+        return h * 60 + m;
+      });
+    const earliestStart = Math.min(...validStarts);
+    const latestEnd = Math.max(...validEnds);
     const startMissing = '08:30';
     const endMissing = '19:30';
     return {
@@ -579,8 +608,8 @@ export const detectDepartmentHourlyGap = (
       dateStr,
       dayMeta,
       department,
-      severity: 'critical',
-      hoursDescription: 'Scoperto tutto il giorno (08:30 — 19:30)',
+      severity: 'partial',
+      hoursDescription: `Presidio parziale (${formatMinutes(earliestStart)} — ${formatMinutes(latestEnd)})`,
       startMissing,
       endMissing,
     };
@@ -934,7 +963,7 @@ function getDailyShiftSchedule(
   mode: ScheduleMode
 ): { type: ShiftType; startTime: string; endTime: string; hours: number; isCustomHours?: boolean; customHoursReason?: string } {
   if (mode === 'continuato') {
-    // In orario continuato (8h per slot standard)
+    // In orario continuato (8h nette per slot standard: 09:00-17:30, 10:00-18:30, 11:00-19:00)
     if (contractHours >= 38) {
       const slot = CONTINUATO_SLOTS[dayIndexInWorkerWeek % CONTINUATO_SLOTS.length];
       return {
@@ -942,8 +971,7 @@ function getDailyShiftSchedule(
         startTime: slot.start,
         endTime: slot.end,
         hours: 8,
-        isCustomHours: true,
-        customHoursReason: `Orario Continuato Nicora (${slot.label}: ${slot.start} — ${slot.end})`,
+        isCustomHours: false,
       };
     }
     if (contractHours === 30) {

@@ -86,15 +86,16 @@ export const getCloudStatus = () => {
 /**
  * Carica l'elenco collaboratori da Supabase con fallback a cache locale
  */
-export const fetchCloudEmployees = async (): Promise<Employee[]> => {
+export const fetchCloudEmployees = async (tokenOverride?: string): Promise<Employee[]> => {
   if (!isSupabaseConfigured || !supabase) {
     return loadStoredEmployees();
   }
 
   try {
-    const sessionToken = getStoredSessionToken();
+    const sessionToken = tokenOverride ?? getStoredSessionToken();
     let data: any[] | null = null;
     let error: any = null;
+    let usedLoginDirectoryOnly = false;
 
     if (sessionToken && !isFallbackManagerToken(sessionToken)) {
       const rpcRes = await supabase.rpc('get_authenticated_employees', { p_token: sessionToken });
@@ -107,6 +108,7 @@ export const fetchCloudEmployees = async (): Promise<Employee[]> => {
       const dirRes = await supabase.rpc('get_login_directory');
       if (!dirRes.error && Array.isArray(dirRes.data)) {
         data = dirRes.data;
+        usedLoginDirectoryOnly = true;
       } else if (dirRes.error && !isMissingRpcError(dirRes.error)) {
         error = dirRes.error;
       }
@@ -175,7 +177,10 @@ export const fetchCloudEmployees = async (): Promise<Employee[]> => {
         }
       }
 
-      saveStoredEmployees(mapped);
+      // Non sovrascrivere la cache locale completa (skills / ore contratto) con la sola directory anonima di login
+      if (!usedLoginDirectoryOnly) {
+        saveStoredEmployees(mapped);
+      }
       return mapped;
     } else {
       return INITIAL_EMPLOYEES;
@@ -533,12 +538,12 @@ export const deleteCloudEmployee = async (
 /**
  * Carica i turni da Supabase con fallback a cache locale
  */
-export const fetchCloudShifts = async (): Promise<Shift[]> => {
+export const fetchCloudShifts = async (tokenOverride?: string): Promise<Shift[]> => {
   if (!isSupabaseConfigured || !supabase) {
     return loadStoredShifts();
   }
 
-  const sessionToken = getStoredSessionToken();
+  const sessionToken = tokenOverride ?? getStoredSessionToken();
   if (!sessionToken || isFallbackManagerToken(sessionToken)) {
     // Nessuna lettura turni prima del login
     return [];
@@ -550,7 +555,7 @@ export const fetchCloudShifts = async (): Promise<Shift[]> => {
 
     const [rpcRes, pubMonths] = await Promise.all([
       supabase.rpc('get_authenticated_shifts', { p_token: sessionToken }),
-      fetchCloudPublishedMonths(),
+      fetchCloudPublishedMonths(sessionToken),
     ]);
 
     if (!rpcRes.error && Array.isArray(rpcRes.data)) {
@@ -650,12 +655,12 @@ export const deleteCloudShifts = async (
 /**
  * Carica le richieste da Supabase con fallback a cache locale
  */
-export const fetchCloudRequests = async (): Promise<ShiftRequest[]> => {
+export const fetchCloudRequests = async (tokenOverride?: string): Promise<ShiftRequest[]> => {
   if (!isSupabaseConfigured || !supabase) {
     return loadStoredRequests();
   }
 
-  const sessionToken = getStoredSessionToken();
+  const sessionToken = tokenOverride ?? getStoredSessionToken();
   if (!sessionToken || isFallbackManagerToken(sessionToken)) {
     // Nessuna lettura richieste/dati sanitari prima del login
     return [];
@@ -1112,7 +1117,7 @@ export const verifyManagerPassword = async (
  * Legge lo stato centralizzato dal record 'sys-app-config' sul cloud.
  * Usato per sincronizzare lo stato di pubblicazione cross-device per tutti i dispositivi.
  */
-export const fetchCloudPublishedMonths = async (): Promise<Set<string>> => {
+export const fetchCloudPublishedMonths = async (tokenOverride?: string): Promise<Set<string>> => {
   const result = new Set<string>();
 
   if (!isSupabaseConfigured || !supabase) {
@@ -1120,7 +1125,7 @@ export const fetchCloudPublishedMonths = async (): Promise<Set<string>> => {
   }
 
   try {
-    const sessionToken = getStoredSessionToken();
+    const sessionToken = tokenOverride ?? getStoredSessionToken();
     let skillsObj: any = null;
 
     if (sessionToken && !isFallbackManagerToken(sessionToken)) {
@@ -1241,12 +1246,12 @@ export const publishCloudMonth = async (
 /**
  * Carica dal cloud l'elenco degli ID di scoperture/presidi ignorati dalla Direzione.
  */
-export const fetchCloudIgnoredGaps = async (): Promise<string[]> => {
+export const fetchCloudIgnoredGaps = async (tokenOverride?: string): Promise<string[]> => {
   if (!isSupabaseConfigured || !supabase) {
     return [];
   }
   try {
-    const sessionToken = getStoredSessionToken();
+    const sessionToken = tokenOverride ?? getStoredSessionToken();
     let skillsObj: any = null;
 
     if (sessionToken && !isFallbackManagerToken(sessionToken)) {

@@ -156,14 +156,15 @@ export const App: React.FC = () => {
   // Inizializzazione Cloud al mount e ad ogni cambio sessione autenticata (con fallback trasparente a locale)
   useEffect(() => {
     let isMounted = true;
+    const activeToken = session?.managerToken || session?.employeeToken;
     const initCloud = async () => {
       try {
         const [cloudEmps, cloudShifts, cloudReqs, cloudPubMonths, cloudIgnoredGaps] = await Promise.all([
-          fetchCloudEmployees(),
-          fetchCloudShifts(),
-          fetchCloudRequests(),
-          fetchCloudPublishedMonths(),
-          fetchCloudIgnoredGaps(),
+          fetchCloudEmployees(activeToken),
+          fetchCloudShifts(activeToken),
+          fetchCloudRequests(activeToken),
+          fetchCloudPublishedMonths(activeToken),
+          fetchCloudIgnoredGaps(activeToken),
         ]);
         if (isMounted) {
           if (cloudEmps && cloudEmps.length > 0) setEmployees(cloudEmps);
@@ -402,6 +403,9 @@ export const App: React.FC = () => {
   }, [isManagerMode, activeTab, session]);
 
   const handleLoginSuccess = (newSession: UserSession, userLocation: LocationId) => {
+    // Persistenza sincrona immediata della sessione PRIMA di setSession,
+    // così gli effect di fetch cloud leggono subito il token autenticato (skills e ore reali)
+    saveStoredSession(newSession);
     setSession(newSession);
     setActiveLocation(userLocation);
     const isMgr = Boolean(
@@ -418,6 +422,7 @@ export const App: React.FC = () => {
 
   const handleLogout = () => {
     void logoutCloudSession([session?.managerToken, session?.employeeToken]);
+    saveStoredSession(null);
     setSession(null);
     setIsManagerMode(false);
     setActiveTab('today');
@@ -1305,17 +1310,15 @@ export const App: React.FC = () => {
               setEmployees((prev) =>
                 prev.map((e) => (e.id === updatedEmp.id ? updatedEmp : e))
               );
-              setSession((prev) =>
-                prev && prev.user.id === updatedEmp.id
-                  ? {
-                      ...prev,
-                      user: updatedEmp,
-                      role: updatedEmp.isManager ? 'manager' : prev.role,
-                      managerToken: refreshedManagerToken,
-                      employeeToken: refreshedEmployeeToken,
-                    }
-                  : prev
-              );
+              const nextSession: UserSession = {
+                ...session,
+                user: updatedEmp,
+                role: updatedEmp.isManager ? 'manager' : session.role,
+                managerToken: refreshedManagerToken,
+                employeeToken: refreshedEmployeeToken,
+              };
+              saveStoredSession(nextSession);
+              setSession(nextSession);
               setToast({
                 id: `toast-pin-ok-${Date.now()}`,
                 title: 'PIN personale impostato',

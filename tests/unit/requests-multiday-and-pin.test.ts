@@ -1,9 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import {
   countRequestDays,
+  detectDepartmentHourlyGap,
   expandRequestDates,
   generateMonthlySchedule,
   generateWeeklySchedule,
+  getShiftHours,
+  getWeekDays,
 } from '../../src/engine/schedulerEngine';
 import {
   mapDbToEmployee,
@@ -184,5 +187,51 @@ describe('Multi-day Requests, Persistence & PIN Session Regression Tests', () =>
     expect(preserved).toBeDefined();
     expect(preserved?.department).toBe('Fioreria');
     expect(preserved?.areaNote).toBe('Scambio turno con Eleonora');
+  });
+
+  test('continuato full slots (09:00-17:30, 10:00-18:30, 11:00-19:00) do not trigger false "scoperto tutto il giorno" gaps and count 8h', () => {
+    const weekDays = getWeekDays('2026-12-20');
+    const tuesday = weekDays.find((d) => d.dateStr === '2026-12-22')!;
+    const lauraShift: Shift = {
+      id: 'shift-emp-gz-8-2026-12-22',
+      employeeId: 'emp-gz-8',
+      locationId: 'gazzada',
+      date: '2026-12-22',
+      type: 'giornata',
+      department: 'Cassa',
+      startTime: '09:00',
+      endTime: '17:30',
+    };
+
+    const gap = detectDepartmentHourlyGap(
+      '2026-12-22',
+      tuesday,
+      'Cassa',
+      [lauraShift],
+      'standard',
+      'gazzada',
+      INITIAL_EMPLOYEES
+    );
+    expect(gap).toBeNull();
+    expect(getShiftHours(lauraShift, 'standard')).toBe(8);
+
+    // Partial custom shift (10:00-16:00) is partial, NEVER "critical / scoperto tutto il giorno"
+    const shortShift: Shift = {
+      ...lauraShift,
+      startTime: '10:00',
+      endTime: '16:00',
+      isCustomHours: true,
+    };
+    const partialGap = detectDepartmentHourlyGap(
+      '2026-12-22',
+      tuesday,
+      'Cassa',
+      [shortShift],
+      'standard',
+      'gazzada',
+      INITIAL_EMPLOYEES
+    );
+    expect(partialGap?.severity).toBe('partial');
+    expect(partialGap?.hoursDescription).not.toContain('tutto il giorno');
   });
 });
