@@ -20,7 +20,11 @@ Documento di preparazione per l'allineamento a voce e collaudo finale dell'App T
 ### 2. Dicotomia Reparti
 - Conferma dell'uniformazione dell'etichetta storica "Area Tecnica" di Gazzada a "Emporio" come a Varese (già gestiti come sinonimi nel codice).
 
-### 3. Convalida Economica & Consegna
+### 3. Gestione Orario Continuato & Pause Pranzo
+- **Fasce orarie continuato**: Confermare gli orari reali dei turni quando il negozio fa orario continuato (attualmente impostati provvisoriamente su 3 scaglioni `08:30–17:00`, `10:00–18:30`, `11:00–19:30` in modo da coprire sempre apertura alle 08:30 e chiusura alle 19:30).
+- **Pause pranzo/riposo**: Chiarire come gestiscono le pause dei collaboratori in continuato (30 min inclusi nelle 8h30 di presenza, oppure 1h a turno tra colleghi?) e come coprono il cambio turno/pausa in Cassa.
+
+### 4. Convalida Economica & Consegna
 - Prospetto a consuntivo inviato: **40,5 ore a 20 €/h = 810,00 €**.
 - Copertura inclusa: **6 mesi interi di assistenza diretta e manutenzione gratuita** (Natale 2026 fino a primavera 2027).
 

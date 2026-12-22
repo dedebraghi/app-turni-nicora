@@ -325,11 +325,11 @@ export const STANDARD_HOURS = {
   giornata: { start: '08:30', end: '19:30' },
 };
 
-// Staggered hours for "Orario Continuato" (Mid-October through Christmas)
+// Staggered hours for "Orario Continuato" (Apertura 08:30 — Chiusura 19:30, 8h nette + 30 min pausa)
 export const CONTINUATO_SLOTS = [
-  { start: '09:00', end: '17:30', label: '09:00 - 17:30' },
+  { start: '08:30', end: '17:00', label: '08:30 - 17:00' },
   { start: '10:00', end: '18:30', label: '10:00 - 18:30' },
-  { start: '11:00', end: '19:00', label: '11:00 - 19:00' },
+  { start: '11:00', end: '19:30', label: '11:00 - 19:30' },
 ];
 
 export const WORK_RULES = {

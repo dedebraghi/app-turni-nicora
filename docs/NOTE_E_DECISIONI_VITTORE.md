@@ -61,14 +61,11 @@ Per evitare attriti e rendere l'app semplice per tutti:
    - **Cosa può fare**: Vede solo i suoi orari, chi è presente oggi nel proprio negozio e invia richieste di ferie/permessi/cambio turno.
    - **Cosa NON può fare**: Non può modificare i turni, non può vedere i dati riservati dei colleghi.
 
-2. **Accesso Direzione & Master Recovery Key di Emergenza**:
-   - La Direzione accede tramite la tab **Responsabile** inserendo l'email aziendale e la password amministratore (password iniziale di fabbrica: `admin`).
+2. **Accesso Direzione & Ripristino Password di Emergenza**:
+   - La Direzione accede tramite la tab **Responsabile** inserendo l'email aziendale e la password amministratore (password iniziale di fabbrica: `admin`, poi salvata con hash sicuro `bcrypt` su database).
    - Vittore può cambiare la password in qualunque momento toccando il proprio profilo in alto a destra.
    - **Cosa fare se la Direzione dimentica la nuova password**:
-     - È stata configurata nel sistema una **Master Recovery Key** d'emergenza:
-       > **Master Recovery Key**: `NicoraMaster2026!`
-     - Digitando questa parola chiave nel campo password della Direzione, il sistema apre sempre il tabellone amministrativo anche in caso di totale smarrimento della password memorizzata, permettendo di impostarne subito una nuova.
-     - In alternativa estrema, dalla console cloud del database (Supabase), basta aprire la tabella `employees` e riscrivere `admin` nella casella `pin` dell'utente Vittore Nicora.
+     - Per massima sicurezza non esistono backdoor o chiavi hardcoded nell'app: in caso di smarrimento, si esegue il ripristino diretto dal pannello database Supabase (SQL Editor) riportando temporaneamente il record Direzione a `admin` e revocando le vecchie sessioni, così Vittore può impostare subito una nuova password.
 
 3. **Assegnazione Sede e Mobilità (Dilemma Aperto: Fissi vs Scambiabili)**:
    - *Punto da chiarire con Vittore*: I collaboratori appartengono in modo fisso a una specifica sede (solo Gazzada o solo Varese), oppure c'è mobilità e una persona può essere assegnata a Gazzada in una settimana e a Varese nella successiva (o fare giorni alterni a seconda delle necessità)?
@@ -135,6 +132,16 @@ Analizzando i tre fogli del file Excel fornito da Vittore emergono le seguenti a
   - **Rotazione mensile garantita (1 settimana su 4)**: a rotazione deterministica tra i collaboratori, ciascun dipendente ha una settimana del mese in cui gode di **2 giorni di riposo contigui** (es. Domenica-Lunedì o due giorni feriali consecutivi);
   - **Copertura preservata**: i turni di riposo contiguo sono sfalsati tra i collaboratori sulle settimane del mese (solo 2 persone a Gazzada e 3-4 a Varese a settimana), garantendo il 100% di presidio in tutti i reparti.
 
+### 4. Orario Continuato & Gestione Pause (Da Chiarire con Vittore)
+- **Situazione attuale nell'app**: Per evitare buchi sull'apertura (08:30) e sulla chiusura (19:30) nei periodi di orario continuato, il generatore scagliona automaticamente il personale presente nella stessa giornata su 3 fasce da **8h nette + 30 min di pausa**:
+  - **Apertura**: `08:30 – 17:00`
+  - **Centrale**: `10:00 – 18:30`
+  - **Chiusura**: `11:00 – 19:30`
+- 👉 **Domande aperte per Vittore**:
+  1. Gli orari di apertura/chiusura in continuato sono sempre `08:30 – 19:30` oppure in autunno/Natale cambiano?
+  2. Quali fasce orarie esatte usate per i turni dei collaboratori in continuato?
+  3. Come gestite le **pause pranzo** durante l'orario continuato (durata effettiva della pausa: 30 min, 45 min o 1h? Turnazione pausa a coppia sui reparti e in Cassa?)?
+
 ---
 
 ## 📝 Registro Decisioni di Vittore Nicora
@@ -148,6 +155,7 @@ Analizzando i tre fogli del file Excel fornito da Vittore emergono le seguenti a
 - [x] **Validazione competenze & priorità**: Caricata la matrice ufficiale da "Specifiche dipendenti turni.xlsx" (07/10/2026) con regola Abilità Più Alta = Reparto Primario e pesi di importanza reparto
 - [ ] **Denominazione Gazzada**: Scelta tra "Area Tecnica" (storico) ed "Emporio" (uniformato)
 - [ ] **Chiarimento Decor Gazzada**: Conferma se Decor a Gazzada ha necessità 0 o 1
+- [ ] **Orario Continuato & Pause**: Conferma fasce orarie esatte (apertura 08:30 / chiusura 19:30), durata pause pranzo e copertura Cassa durante i cambi turno
 - [x] **Riposi disaccoppiati + 2 gg contigui al mese**: Implementata rotazione mensile (3 settimane con riposi separati + 1 settimana con 2 riposi consecutivi per ciascun dipendente)
 - [x] **Nuovi inserimenti Varese**: Integrati Luigi e Ivan a 40h dedicati al reparto Natale
 - [x] **Ridenominazioni**: Allineato Teo $\rightarrow$ Matteo F. (Gazzada) e Matteo $\rightarrow$ Matteo Z. (Varese)

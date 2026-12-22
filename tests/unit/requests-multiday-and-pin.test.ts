@@ -234,4 +234,43 @@ describe('Multi-day Requests, Persistence & PIN Session Regression Tests', () =>
     expect(partialGap?.severity).toBe('partial');
     expect(partialGap?.hoursDescription).not.toContain('tutto il giorno');
   });
+
+  test('continuato schedule generation staggers daily shifts to cover both 08:30 opening and 19:30 closing with zero false alerts', () => {
+    const res = generateWeeklySchedule({
+      locationId: 'gazzada',
+      employees: INITIAL_EMPLOYEES,
+      weekStartDate: '2027-01-10',
+      mode: 'continuato',
+      todayDate: '2027-01-01',
+    });
+
+    const weekDays = getWeekDays('2027-01-10');
+    for (const day of weekDays) {
+      const working = res.shifts.filter(
+        (s) => s.date === day.dateStr && s.type !== 'riposo' && s.type !== 'ferie' && s.type !== 'malattia'
+      );
+      expect(working.some((s) => s.startTime === '08:30')).toBe(true);
+      expect(working.some((s) => s.endTime === '19:30')).toBe(true);
+
+      // Zero false coverage alerts on all Gazzada departments
+      for (const dept of ['Cassa', 'Fioreria', 'Emporio', 'Serra Calda', 'Serra Fredda'] as const) {
+        const gap = detectDepartmentHourlyGap(day.dateStr, day, dept, res.shifts, 'standard', 'gazzada', INITIAL_EMPLOYEES);
+        expect(gap).toBeNull();
+      }
+    }
+  });
+
+  test('mapDbToEmployee restores Gazzada Emporio score for Denis when DB row only has legacy Decor key', () => {
+    const mapped = mapDbToEmployee({
+      id: 'emp-gz-7',
+      name: 'Denis',
+      location_id: 'gazzada',
+      role: 'Decor',
+      skills: { Cassa: 3, Fioreria: 2, Decor: 4, 'Serra Calda': 7, 'Serra Fredda': 9 },
+      avatar: 'DE',
+      email: 'denis@nicoragarden.it',
+      is_active: true,
+    });
+    expect(mapped.skills.Emporio).toBe(9);
+  });
 });

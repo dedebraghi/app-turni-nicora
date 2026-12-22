@@ -257,6 +257,19 @@ export const hasContiguousRestInMonth = (
   return false;
 };
 
+const LEGACY_CONTINUATO_SLOTS = [
+  { start: '09:00', end: '17:30' },
+  { start: '11:00', end: '19:00' },
+];
+
+const isFullContinuatoHours = (startTime?: string, endTime?: string): boolean => {
+  if (!startTime || !endTime) return false;
+  return (
+    CONTINUATO_SLOTS.some((slot) => slot.start === startTime && slot.end === endTime) ||
+    LEGACY_CONTINUATO_SLOTS.some((slot) => slot.start === startTime && slot.end === endTime)
+  );
+};
+
 /**
  * Calcola le ore effettive lavorate da un turno.
  */
@@ -269,15 +282,13 @@ export const getShiftHours = (shift: Shift, mode: ScheduleMode = 'standard'): nu
     const [startH, startM] = shift.startTime.split(':').map(Number);
     const [endH, endM] = shift.endTime.split(':').map(Number);
     const rawDiff = (endH + endM / 60) - (startH + startM / 60);
-    const isContinuatoSlot = CONTINUATO_SLOTS.some(
-      (slot) => slot.start === shift.startTime && slot.end === shift.endTime
-    );
+    const isContinuatoSlot = isFullContinuatoHours(shift.startTime, shift.endTime);
 
     // Orario standard spezzato (es. 08:30 - 19:30): 8 ore contrattuali con pausa pranzo
     if (shift.type === 'giornata' && !shift.isCustomHours && mode === 'standard' && !isContinuatoSlot) {
       return 8;
     }
-    // Orario continuato (es. 09:00 - 17:30 = 8.5h di presenza con 30 min di pausa): 8 ore effettive
+    // Orario continuato (es. 08:30 - 17:00 / 10:00 - 18:30 / 11:00 - 19:30 = 8.5h con 30 min di pausa): 8 ore effettive
     if (shift.type === 'giornata' && (mode === 'continuato' || isContinuatoSlot)) {
       return 8;
     }
@@ -528,9 +539,9 @@ export const detectDepartmentHourlyGap = (
   }
 
   // 1b. Se almeno un turno nel reparto è uno slot pieno dell'orario continuato Nicora
-  // (09:00-17:30, 10:00-18:30, 11:00-19:00), la giornata continuata del reparto è regolarmente presidiata
+  // (08:30-17:00, 10:00-18:30, 11:00-19:30 e legacy 09:00-17:30 / 11:00-19:00), la giornata continuata è presidiata
   const hasFullContinuatoShift = deptShifts.some((s) =>
-    CONTINUATO_SLOTS.some((slot) => slot.start === s.startTime && slot.end === s.endTime)
+    isFullContinuatoHours(s.startTime, s.endTime)
   );
   if (hasFullContinuatoShift) {
     return null;
@@ -960,12 +971,14 @@ export const findCandidatesForGap = ({
 function getDailyShiftSchedule(
   contractHours: number,
   dayIndexInWorkerWeek: number, // 0..4 (i 5 giorni di servizio)
-  mode: ScheduleMode
+  mode: ScheduleMode,
+  continuatoSlotIndex?: number
 ): { type: ShiftType; startTime: string; endTime: string; hours: number; isCustomHours?: boolean; customHoursReason?: string } {
   if (mode === 'continuato') {
-    // In orario continuato (8h nette per slot standard: 09:00-17:30, 10:00-18:30, 11:00-19:00)
+    // In orario continuato (8h nette + 30 min pausa: 08:30-17:00, 10:00-18:30, 11:00-19:30)
     if (contractHours >= 38) {
-      const slot = CONTINUATO_SLOTS[dayIndexInWorkerWeek % CONTINUATO_SLOTS.length];
+      const idx = continuatoSlotIndex !== undefined ? continuatoSlotIndex : dayIndexInWorkerWeek;
+      const slot = CONTINUATO_SLOTS[idx % CONTINUATO_SLOTS.length];
       return {
         type: 'giornata',
         startTime: slot.start,
@@ -975,38 +988,40 @@ function getDailyShiftSchedule(
       };
     }
     if (contractHours === 30) {
-      // 6 ore continuate
+      // 6 ore continuate dall'apertura
       return {
         type: 'giornata',
-        startTime: '09:00',
-        endTime: '15:00',
+        startTime: '08:30',
+        endTime: '14:30',
         hours: 6,
         isCustomHours: true,
-        customHoursReason: 'Contratto Part-Time concordato a 30h (orario continuato 09:00 — 15:00)',
+        customHoursReason: 'Contratto Part-Time concordato a 30h (orario continuato 08:30 — 14:30)',
       };
     }
     if (contractHours === 24) {
-      // 4 giorni da 5h + 1 da 4h = 24h
+      // 4 giorni da 5h + 1 da 4h = 24h dall'apertura
       const h = dayIndexInWorkerWeek < 4 ? 5 : 4;
-      const endH = 9 + h;
+      const endMin = 8 * 60 + 30 + h * 60;
+      const endH = Math.floor(endMin / 60).toString().padStart(2, '0');
+      const endM = (endMin % 60).toString().padStart(2, '0');
       return {
         type: 'giornata',
-        startTime: '09:00',
-        endTime: `${endH.toString().padStart(2, '0')}:00`,
+        startTime: '08:30',
+        endTime: `${endH}:${endM}`,
         hours: h,
         isCustomHours: true,
         customHoursReason: `Contratto Part-Time concordato a 24h (orario continuato ${h}h)`,
       };
     }
     if (contractHours === 20) {
-      // 5 giorni da 4h
+      // 5 giorni da 4h dall'apertura
       return {
         type: 'mattina',
-        startTime: '09:00',
-        endTime: '13:00',
+        startTime: '08:30',
+        endTime: '12:30',
         hours: 4,
         isCustomHours: true,
-        customHoursReason: 'Contratto Part-Time concordato a 20h (orario continuato 09:00 — 13:00)',
+        customHoursReason: 'Contratto Part-Time concordato a 20h (orario continuato 08:30 — 12:30)',
       };
     }
   }
@@ -1711,10 +1726,24 @@ export const generateWeeklySchedule = ({
     });
 
     // --- ASSEGNAZIONE DEGLI ORARI SPECIFICI (con supporto variazioni orario approvate) ---
-    dayAssignments.forEach(({ emp, dept, note, assignedSkillScore }) => {
+    // In modalità continuato sfalsiamo i turni nella STESSA giornata così c'è sempre chi apre (08:30) e chi chiude (19:30)
+    const fullTimeContinuatoIndices =
+      mode === 'continuato'
+        ? dayAssignments
+            .map((a, idx) => ((a.emp.contractHours || 40) >= 38 ? idx : -1))
+            .filter((idx) => idx >= 0)
+        : [];
+    const slotOrder = fullTimeContinuatoIndices.length <= 2 ? [0, 2] : [0, 2, 1]; // Apertura (08:30), Chiusura (19:30), Centrale (10:00)
+
+    dayAssignments.forEach(({ emp, dept, note, assignedSkillScore }, assignIdx) => {
       const contractHours = emp.contractHours || 40;
       const dayIdx = workerDayCounter[emp.id] % 5;
-      const shiftSchedule = getDailyShiftSchedule(contractHours, dayIdx, mode);
+      const ftPos = fullTimeContinuatoIndices.indexOf(assignIdx);
+      const continuatoSlotIdx =
+        mode === 'continuato' && ftPos >= 0
+          ? slotOrder[(ftPos + dayIndex) % slotOrder.length]
+          : undefined;
+      const shiftSchedule = getDailyShiftSchedule(contractHours, dayIdx, mode, continuatoSlotIdx);
 
       const scheduleChangeReq = approvedScheduleChangesMap.get(`${emp.id}_${dateStr}`);
       const isCustomHours = Boolean(scheduleChangeReq) || Boolean(shiftSchedule.isCustomHours);

@@ -1019,25 +1019,8 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
                                 isTargetDeptMatch ? 'ring-2 ring-nicora-teal/70 shadow-sm' : ''
                               } ${getDepartmentCellClass(isCassa ? 'Cassa' : effectiveShiftDept)}`}
                             >
-                              <div className="text-[10px] truncate leading-tight flex items-center justify-between gap-0.5">
+                              <div className="text-[10px] truncate leading-tight flex items-center justify-center gap-0.5">
                                 <span className="truncate">{effectiveShiftDept}</span>
-                                {isManagerMode && (() => {
-                                  const score = shift.assignedSkillScore ?? emp.skills?.[effectiveShiftDept || emp.role] ?? 1;
-                                  return (
-                                    <span
-                                      className={`text-[8px] font-bold px-1 rounded-full shadow-subtle leading-none flex-shrink-0 ${
-                                        score >= 9
-                                          ? 'bg-emerald-700 text-white'
-                                          : score >= 7
-                                          ? 'bg-amber-500 text-white'
-                                          : 'bg-neutral-500 text-white'
-                                      }`}
-                                      title={`Competenza in ${shift.department || emp.role}: ${score}/10`}
-                                    >
-                                      {score}
-                                    </span>
-                                  );
-                                })()}
                               </div>
                               <div className="flex items-center justify-center gap-0.5 mt-0.5">
                                 <span className="text-[9px] text-neutral-500 block leading-none">
@@ -1074,7 +1057,7 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
                     </span>
                   </div>
                   <span className="text-[10px] text-neutral-500 font-medium">
-                    {selectedDeptFilter === 'all' ? 'Copertura e Competenze' : 'Copertura e presidi del reparto'}
+                    {selectedDeptFilter === 'all' ? 'Copertura Reparti' : 'Copertura e presidi del reparto'}
                   </span>
                 </td>
                 {weekDays.map((day, idx) => {
@@ -1135,7 +1118,7 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
                           </span>
                           {location.id === 'gazzada' ? (
                             <div className="text-[9px] text-neutral-600 font-bold leading-tight">
-                              C:{cov.cassaCount} • F:{cov.fioreriaCount} • AT:{cov.areaTecnicaCount} • SC:{cov.serraCaldaCount} • SF:{cov.serraFreddaCount}
+                              C:{cov.cassaCount} • F:{cov.fioreriaCount} • E:{(cov.emporioCount || 0) + (cov.areaTecnicaCount || 0)} • SC:{cov.serraCaldaCount} • SF:{cov.serraFreddaCount}
                             </div>
                           ) : (
                             <>
@@ -1146,11 +1129,6 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
                                 SC:{cov.serraCaldaCount} • SF:{cov.serraFreddaCount}{cov.nataleCount ? ` • N:${cov.nataleCount}` : ''}
                               </div>
                             </>
-                          )}
-                          {isManagerMode && cov.averageSkillScore !== undefined && cov.averageSkillScore > 0 && (
-                            <div className="text-[8px] font-bold text-emerald-900 bg-emerald-50 rounded px-1 py-0.5 mt-0.5 inline-block">
-                              Comp: {cov.averageSkillScore}/10
-                            </div>
                           )}
                         </div>
                       ) : (

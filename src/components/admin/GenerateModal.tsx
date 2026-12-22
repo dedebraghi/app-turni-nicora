@@ -257,7 +257,7 @@ export const GenerateModal: React.FC<GenerateModalProps> = ({
                   Orario Continuato (Ott–Dic)
                 </div>
                 <p className="text-[11px] text-neutral-500 mt-1 leading-snug">
-                  Scaglioni 09:00, 10:00, 11:00 con pausa e chiusura ore 19:00.
+                  Scaglioni 08:30–17:00, 10:00–18:30 e 11:00–19:30 (apertura 08:30 e chiusura 19:30 sempre coperte).
                 </p>
               </button>
             </div>

@@ -590,7 +590,7 @@ BEGIN
                         'name', e.name,
                         'location_id', e.location_id,
                         'role', e.role,
-                        'skills', CASE WHEN e.id = v_emp_id THEN e.skills ELSE '{}'::jsonb END,
+                        'skills', '{}'::jsonb,
                         'avatar', e.avatar,
                         'email', CASE WHEN e.id = v_emp_id OR e.is_manager = TRUE THEN e.email ELSE NULL END,
                         'phone', CASE WHEN e.id = v_emp_id THEN e.phone ELSE NULL END,

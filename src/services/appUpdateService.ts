@@ -14,12 +14,18 @@ export async function forceAppUpdate(): Promise<void> {
       await Promise.all(cacheNames.map((name) => window.caches.delete(name)));
     }
 
-    // 2. Forza il Service Worker a verificare e scaricare l'ultimo manifest dal server
+    // 2. Deregistra eventuali Service Worker obsoleti per forzare il download pulito dell'ultima build
     if ('serviceWorker' in navigator) {
       const registrations = await navigator.serviceWorker.getRegistrations();
-      for (const reg of registrations) {
-        await reg.update();
-      }
+      await Promise.all(
+        registrations.map(async (reg) => {
+          try {
+            await reg.unregister();
+          } catch {
+            await reg.update();
+          }
+        })
+      );
     }
   } catch (error) {
     console.warn('[AppUpdate] Pulizia cache completata con avvisi:', error);

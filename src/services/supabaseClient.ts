@@ -1,6 +1,7 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { Employee, LocationId, Shift, ShiftRequest } from '../domain/types';
 import { normalizePin } from '../domain/pin';
+import { INITIAL_EMPLOYEES } from '../domain/mockData';
 import { normalizeDepartment } from '../domain/rules';
 
 const isTestEnv =
@@ -44,12 +45,29 @@ export function mapDbToEmployee(row: any): Employee {
       ? row.has_custom_pin
       : isBcryptHash || Boolean(rawPin && rawPin !== '1234' && rawPin !== '123' && rawPin !== 'admin');
 
+  const rawSkills = row.skills && typeof row.skills === 'object' ? { ...row.skills } : null;
+  const fallbackSkills = { Cassa: 5, Fioreria: 5, Decor: 5, Emporio: 5, 'Serra Calda': 5, 'Serra Fredda': 5 };
+  const resolvedSkills: Record<string, number> = rawSkills && Object.keys(rawSkills).length > 0 ? rawSkills : fallbackSkills;
+
+  // Normalizzazione Gazzada: se il DB ha ancora la vecchia chiave 'Area Tecnica' o non ha 'Emporio',
+  // allinea 'Emporio' senza lasciare buchi a 0/1 su collaboratori storici (es. Denis 9, Ivano 10, Daniela 5)
+  if (locId === 'gazzada' && resolvedSkills.Emporio === undefined) {
+    if (typeof resolvedSkills['Area Tecnica'] === 'number') {
+      resolvedSkills.Emporio = resolvedSkills['Area Tecnica'];
+    } else {
+      const seedEmp = INITIAL_EMPLOYEES.find((e) => e.id === row.id);
+      if (seedEmp?.skills?.Emporio !== undefined) {
+        resolvedSkills.Emporio = seedEmp.skills.Emporio;
+      }
+    }
+  }
+
   return {
     id: row.id,
     name: row.name,
     locationId: locId,
     role: normalizedRole,
-    skills: row.skills || { Cassa: 5, Fioreria: 5, Decor: 5, 'Serra Calda': 5, 'Serra Fredda': 5 },
+    skills: resolvedSkills,
     avatar: row.avatar || row.name.slice(0, 2).toUpperCase(),
     email: row.email,
     phone: row.phone || undefined,
