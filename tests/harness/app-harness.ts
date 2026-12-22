@@ -133,7 +133,6 @@ export class AppHarness {
       MANAGER_MASTER_PASSWORD,
       'admin',
       '1234',
-      'NicoraMaster2026!',
       ...this.employees.filter((e) => e.isManager || e.isOwner).map((e) => e.password),
     ].filter(Boolean);
 
@@ -231,7 +230,7 @@ export class AppHarness {
   }
 
   unlockManagerWithPin(pin: string): boolean {
-    const validPins = [MANAGER_MASTER_PASSWORD, 'admin', 'NicoraMaster2026!'];
+    const validPins = [MANAGER_MASTER_PASSWORD, 'admin'];
     if (validPins.includes(pin)) {
       this.isManagerMode = true;
       return true;

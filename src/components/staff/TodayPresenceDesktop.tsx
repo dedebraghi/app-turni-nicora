@@ -117,9 +117,11 @@ export const TodayPresenceDesktop: React.FC<TodayPresenceDesktopProps> = ({
     });
   };
 
-  const locationAddress = activeLocation === 'gazzada' 
-    ? 'Viale Gallarate 26, Gazzada Schianno (VA)' 
-    : 'Via Carnia 2, Varese (VA)';
+  const locationAddress =
+    locationInfo?.address ||
+    (activeLocation === 'gazzada'
+      ? 'Via Gallarate 26, 21045 Gazzada Schianno (VA)'
+      : 'Via Carnia 133, 21100 Varese (VA)');
 
   const isMyShiftWorking =
     myShift && myShift.type !== 'riposo' && myShift.type !== 'ferie' && myShift.type !== 'malattia';

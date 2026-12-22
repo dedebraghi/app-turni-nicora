@@ -71,6 +71,7 @@ interface MobileDayViewProps {
   onJumpToDate?: (dateStr: string) => void;
   ignoredGapIds?: string[];
   onIgnoreGap?: (gapId: string) => void;
+  onRefreshShifts?: () => Promise<void> | void;
   onOpenTutorial?: () => void;
 }
 
@@ -165,6 +166,7 @@ export const MobileDayView: React.FC<MobileDayViewProps> = ({
   onJumpToDate,
   ignoredGapIds: propIgnoredGapIds,
   onIgnoreGap: propOnIgnoreGap,
+  onRefreshShifts,
   onOpenTutorial,
 }) => {
   const [selectedDeptFilter, setSelectedDeptFilter] = useState<string>('all');
@@ -344,6 +346,7 @@ export const MobileDayView: React.FC<MobileDayViewProps> = ({
         vareseStaffCount={vareseStaffCount}
         onLogout={onLogout}
         onSaveEmployee={onSaveEmployee}
+        onRefreshShifts={onRefreshShifts}
         onOpenTutorial={onOpenTutorial}
       />
 

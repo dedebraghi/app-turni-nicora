@@ -72,6 +72,7 @@ interface PlannerGridProps {
   onClearJumpToDate?: () => void;
   ignoredGapIds?: string[];
   onIgnoreGap?: (gapId: string) => void;
+  onRefreshShifts?: () => Promise<void> | void;
   onOpenTutorial?: () => void;
 }
 
@@ -100,6 +101,7 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
   onClearJumpToDate,
   ignoredGapIds: propIgnoredGapIds,
   onIgnoreGap: propOnIgnoreGap,
+  onRefreshShifts,
   onOpenTutorial,
 }) => {
   const [weekOffset, setWeekOffset] = useState<number>(0);
@@ -690,6 +692,7 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
             onJumpToDate={jumpToDate}
             ignoredGapIds={effectiveIgnoredGapIds}
             onIgnoreGap={handleIgnoreGap}
+            onRefreshShifts={onRefreshShifts}
             onOpenTutorial={onOpenTutorial}
           />
         </div>

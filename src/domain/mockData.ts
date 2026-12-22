@@ -18,7 +18,7 @@ export const LOCATIONS: LocationInfo[] = [
     name: 'Nicora Garden Varese',
     shortName: 'Varese',
     city: 'Varese Centro',
-    address: 'Via Daverio 46, 21100 Varese (VA)',
+    address: 'Via Carnia 133, 21100 Varese (VA)',
     phone: '0332 312101',
     defaultStaffCount: 16,
   },

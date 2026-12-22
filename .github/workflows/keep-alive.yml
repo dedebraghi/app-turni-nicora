@@ -53,7 +53,6 @@ jobs:
 
           echo "Sending keep-alive queries to Supabase..."
           check_endpoint "Locations SELECT" "GET" "${SUPABASE_URL}/rest/v1/locations?select=id" "" || exit 1
-          check_endpoint "Employees SELECT" "GET" "${SUPABASE_URL}/rest/v1/employees?select=id&limit=1" "" || exit 1
           check_endpoint "Postgres RPC heartbeat" "POST" "${SUPABASE_URL}/rest/v1/rpc/is_valid_manager_session" '{"p_token":"keepalive-healthcheck-0000"}' || exit 1
 
           echo "✅ Keep-alive completato con successo (letture + RPC Postgres)."

@@ -264,7 +264,7 @@ export function getStoredManagerToken(): string | undefined {
       const raw = window.localStorage.getItem('nicora_v4_session');
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed.managerToken === 'string') {
+        if (parsed && typeof parsed.managerToken === 'string' && parsed.managerToken.trim() !== '') {
           return parsed.managerToken;
         }
       }
@@ -275,9 +275,37 @@ export function getStoredManagerToken(): string | undefined {
   return undefined;
 }
 
+export function getStoredEmployeeToken(): string | undefined {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const raw = window.localStorage.getItem('nicora_v4_session');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.employeeToken === 'string' && parsed.employeeToken.trim() !== '') {
+          return parsed.employeeToken;
+        }
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return undefined;
+}
+
+export function getStoredSessionToken(): string | undefined {
+  return getStoredManagerToken() || getStoredEmployeeToken();
+}
+
 export function isFallbackManagerToken(token?: string): boolean {
   if (!token) return false;
   return token.startsWith('local-fallback-mgr-') || token === 'local-offline-manager-token';
+}
+
+export function isMissingRpcError(error: any): boolean {
+  if (!error) return false;
+  const code = String(error.code || '');
+  const msg = String(error.message || '');
+  return code === '42883' || code === 'PGRST202' || msg.includes('Could not find the function');
 }
 
 /**
@@ -295,13 +323,26 @@ export const unpublishCloudMonth = async (
   }
 
   try {
-    const { data } = await supabase
-      .from('employees')
-      .select('skills')
-      .eq('id', 'sys-app-config')
-      .maybeSingle();
+    const token = getStoredManagerToken();
+    if (!token || isFallbackManagerToken(token)) {
+      return { success: false, error: 'Sessione Direzione non valida. Effettua nuovamente il login.' };
+    }
 
-    const currentSkills = (data?.skills as any) || {};
+    let currentSkills: any = {};
+    const { data: cfgData, error: cfgErr } = await supabase.rpc('get_app_config_secure', {
+      p_token: token,
+    });
+    if (!cfgErr && cfgData && typeof cfgData === 'object') {
+      currentSkills = cfgData;
+    } else if (isMissingRpcError(cfgErr)) {
+      const { data } = await supabase
+        .from('employees')
+        .select('skills')
+        .eq('id', 'sys-app-config')
+        .maybeSingle();
+      currentSkills = (data?.skills as any) || {};
+    }
+
     const currentMonths: string[] = Array.isArray(currentSkills.published_months)
       ? [...currentSkills.published_months]
       : [];
@@ -309,15 +350,16 @@ export const unpublishCloudMonth = async (
     const updated = currentMonths.filter((m) => m !== monthKey);
     const nextSkills = { ...currentSkills, published_months: updated };
 
-    const token = getStoredManagerToken();
-    if (token && !isFallbackManagerToken(token)) {
-      const { data: rpcRes, error: rpcErr } = await supabase.rpc('manager_update_app_config', {
-        p_token: token,
-        p_skills: nextSkills,
-      });
-      if (!rpcErr && rpcRes && (rpcRes as any).success) {
-        return { success: true };
-      }
+    const { data: rpcRes, error: rpcErr } = await supabase.rpc('manager_update_app_config', {
+      p_token: token,
+      p_skills: nextSkills,
+    });
+    if (!rpcErr && rpcRes) {
+      if ((rpcRes as any).success) return { success: true };
+      return { success: false, error: (rpcRes as any).error || 'Sessione Direzione non autorizzata' };
+    }
+    if (rpcErr && !isMissingRpcError(rpcErr)) {
+      throw rpcErr;
     }
 
     const { error: upsertErr } = await supabase.from('employees').upsert({
@@ -332,12 +374,7 @@ export const unpublishCloudMonth = async (
       updated_at: new Date().toISOString(),
     });
 
-    if (upsertErr) {
-      if (isFallbackManagerToken(token)) {
-        return { success: true };
-      }
-      throw upsertErr;
-    }
+    if (upsertErr) throw upsertErr;
     return { success: true };
   } catch (err: any) {
     console.error('[Supabase] Errore ritiro pubblicazione mese su cloud:', err);
@@ -356,13 +393,26 @@ export const unpublishCloudLocation = async (
   }
 
   try {
-    const { data } = await supabase
-      .from('employees')
-      .select('skills')
-      .eq('id', 'sys-app-config')
-      .maybeSingle();
+    const token = getStoredManagerToken();
+    if (!token || isFallbackManagerToken(token)) {
+      return { success: false, error: 'Sessione Direzione non valida. Effettua nuovamente il login.' };
+    }
 
-    const currentSkills = (data?.skills as any) || {};
+    let currentSkills: any = {};
+    const { data: cfgData, error: cfgErr } = await supabase.rpc('get_app_config_secure', {
+      p_token: token,
+    });
+    if (!cfgErr && cfgData && typeof cfgData === 'object') {
+      currentSkills = cfgData;
+    } else if (isMissingRpcError(cfgErr)) {
+      const { data } = await supabase
+        .from('employees')
+        .select('skills')
+        .eq('id', 'sys-app-config')
+        .maybeSingle();
+      currentSkills = (data?.skills as any) || {};
+    }
+
     const currentMonths: string[] = Array.isArray(currentSkills.published_months)
       ? [...currentSkills.published_months]
       : [];
@@ -370,15 +420,16 @@ export const unpublishCloudLocation = async (
     const updated = currentMonths.filter((m) => !m.startsWith(`${locationId}_`));
     const nextSkills = { ...currentSkills, published_months: updated };
 
-    const token = getStoredManagerToken();
-    if (token && !isFallbackManagerToken(token)) {
-      const { data: rpcRes, error: rpcErr } = await supabase.rpc('manager_update_app_config', {
-        p_token: token,
-        p_skills: nextSkills,
-      });
-      if (!rpcErr && rpcRes && (rpcRes as any).success) {
-        return { success: true };
-      }
+    const { data: rpcRes, error: rpcErr } = await supabase.rpc('manager_update_app_config', {
+      p_token: token,
+      p_skills: nextSkills,
+    });
+    if (!rpcErr && rpcRes) {
+      if ((rpcRes as any).success) return { success: true };
+      return { success: false, error: (rpcRes as any).error || 'Sessione Direzione non autorizzata' };
+    }
+    if (rpcErr && !isMissingRpcError(rpcErr)) {
+      throw rpcErr;
     }
 
     const { error: upsertErr } = await supabase.from('employees').upsert({
@@ -393,12 +444,7 @@ export const unpublishCloudLocation = async (
       updated_at: new Date().toISOString(),
     });
 
-    if (upsertErr) {
-      if (isFallbackManagerToken(token)) {
-        return { success: true };
-      }
-      throw upsertErr;
-    }
+    if (upsertErr) throw upsertErr;
     return { success: true };
   } catch (err: any) {
     console.error('[Supabase] Errore ritiro pubblicazione sede su cloud:', err);

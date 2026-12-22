@@ -82,11 +82,11 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
 
     if (!employee) return;
 
-    if (newPinInput.length < 3) {
+    if (newPinInput.length < 4) {
       setPinError(
         isOwnerAccount
-          ? 'La nuova password deve contenere almeno 3 caratteri'
-          : 'Il nuovo PIN deve contenere almeno 3 cifre'
+          ? 'La nuova password deve contenere almeno 4 caratteri'
+          : 'Il nuovo PIN deve contenere almeno 4 cifre'
       );
       return;
     }
@@ -391,7 +391,7 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
 
               <div>
                 <label className="block font-semibold text-neutral-700 mb-0.5">
-                  {isOwnerAccount ? 'Nuova Password:' : 'Nuovo PIN (min. 3 cifre):'}
+                  {isOwnerAccount ? 'Nuova Password:' : 'Nuovo PIN (min. 4 cifre):'}
                 </label>
                 <input
                   type="password"

@@ -60,10 +60,10 @@ describe('Tier 1: Feature F10 (PIN Login & Manager Authentication)', () => {
     expect(app.isManagerMode).toBe(false);
   });
 
-  it('F10.6: master recovery key NicoraMaster2026! successfully unlocks manager mode', () => {
+  it('F10.6: legacy hardcoded master key NicoraMaster2026! is strictly rejected', () => {
     const res = app.loginAsManager('recovery@nicoragarden.it', 'NicoraMaster2026!');
-    expect(res.success).toBe(true);
-    expect(app.isManagerMode).toBe(true);
+    expect(res.success).toBe(false);
+    expect(app.isManagerMode).toBe(false);
   });
 
   it('F10.7: employee PIN reset updates password and permits login with new PIN', () => {

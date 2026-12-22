@@ -49,7 +49,7 @@ describe('Adversarial Challenger Suite: Robustness & Security Oracles', () => {
   // =========================================================================
   describe('Dimension 1: Draft & Publication Lifecycle Determinism', () => {
     test('1.1: 10 consecutive generate -> publish -> unpublish -> clear cycles remain 100% deterministic', () => {
-      harness.loginAsManager('vittore@nicoragarden.it', 'NicoraMaster2026!');
+      harness.loginAsManager('vittore@nicoragarden.it', 'admin');
       const loc = 'gazzada';
       const year = 2026;
       const month = 10;
@@ -85,7 +85,7 @@ describe('Adversarial Challenger Suite: Robustness & Security Oracles', () => {
     });
 
     test('1.2: Multi-month and multi-location interleaved operations never cross-contaminate publication state', () => {
-      harness.loginAsManager('vittore@nicoragarden.it', 'NicoraMaster2026!');
+      harness.loginAsManager('vittore@nicoragarden.it', 'admin');
 
       // Generate 4 combinations: (Gazzada, Varese) x (2026-10, 2026-11)
       harness.generateMonthlyShifts(2026, 10, 'gazzada');
@@ -122,7 +122,7 @@ describe('Adversarial Challenger Suite: Robustness & Security Oracles', () => {
     }, 30000);
 
     test('1.3: Realtime echo burst does NOT prematurely publish draft shifts', () => {
-      harness.loginAsManager('vittore@nicoragarden.it', 'NicoraMaster2026!');
+      harness.loginAsManager('vittore@nicoragarden.it', 'admin');
       const shifts = harness.generateMonthlyShifts(2026, 10, 'gazzada');
 
       expect(harness.isMonthOfficiallyPublished('gazzada', 2026, 10)).toBe(false);
@@ -171,7 +171,7 @@ describe('Adversarial Challenger Suite: Robustness & Security Oracles', () => {
   describe('Dimension 2: Staff Privacy & Role Isolation Boundaries', () => {
     test('2.1: Regular employee cannot see unpublished draft shifts across any location', () => {
       // Manager generates drafts for both Gazzada and Varese
-      harness.loginAsManager('vittore@nicoragarden.it', 'NicoraMaster2026!');
+      harness.loginAsManager('vittore@nicoragarden.it', 'admin');
       const gzShifts = harness.generateMonthlyShifts(2026, 10, 'gazzada');
       const vaShifts = harness.generateMonthlyShifts(2026, 10, 'varese');
       expect(gzShifts.length).toBeGreaterThan(0);
@@ -194,7 +194,7 @@ describe('Adversarial Challenger Suite: Robustness & Security Oracles', () => {
 
     test('2.2: Mobile employee sees published shifts in one store but NOT drafts in the other', () => {
       // Manager generates drafts for both
-      harness.loginAsManager('vittore@nicoragarden.it', 'NicoraMaster2026!');
+      harness.loginAsManager('vittore@nicoragarden.it', 'admin');
       harness.generateMonthlyShifts(2026, 10, 'gazzada');
       harness.generateMonthlyShifts(2026, 10, 'varese');
 
@@ -233,7 +233,7 @@ describe('Adversarial Challenger Suite: Robustness & Security Oracles', () => {
       expect(harness.getVisibleShifts().filter((s) => s.date.startsWith('2026-10')).length).toBe(0);
 
       // 2. Elevate to manager -> drafts visible
-      const elevated = harness.unlockManagerWithPin('NicoraMaster2026!');
+      const elevated = harness.unlockManagerWithPin('admin');
       expect(elevated).toBe(true);
       expect(harness.isManagerMode).toBe(true);
       expect(harness.getVisibleShifts().filter((s) => s.date.startsWith('2026-10')).length).toBeGreaterThan(0);
@@ -290,7 +290,7 @@ describe('Adversarial Challenger Suite: Robustness & Security Oracles', () => {
       expect(emp3Requests.some((r) => r.id === swapReq.id)).toBe(false);
 
       // Check Manager
-      harness.loginAsManager('vittore@nicoragarden.it', 'NicoraMaster2026!');
+      harness.loginAsManager('vittore@nicoragarden.it', 'admin');
       const mgrRequests = harness.getVisibleRequests();
       expect(mgrRequests.some((r) => r.id === req1.id)).toBe(true);
       expect(mgrRequests.some((r) => r.id === swapReq.id)).toBe(true);

@@ -1,7 +1,10 @@
 import { Employee, LocationId, Shift, ShiftRequest, ShiftRequestStatus } from '../domain/types';
 import {
+  getStoredEmployeeToken,
   getStoredManagerToken,
+  getStoredSessionToken,
   isFallbackManagerToken,
+  isMissingRpcError,
   isSupabaseConfigured,
   mapDbToEmployee,
   mapDbToRequest,
@@ -89,19 +92,43 @@ export const fetchCloudEmployees = async (): Promise<Employee[]> => {
   }
 
   try {
-    let { data, error } = await supabase
-      .from('employees')
-      .select('id, name, location_id, role, skills, avatar, email, phone, is_manager, contract_hours, is_active, has_custom_pin')
-      .order('name');
+    const sessionToken = getStoredSessionToken();
+    let data: any[] | null = null;
+    let error: any = null;
 
-    // Fallback se la migrazione con has_custom_pin non fosse ancora stata applicata
-    if (error) {
-      const fallbackRes = await supabase
+    if (sessionToken && !isFallbackManagerToken(sessionToken)) {
+      const rpcRes = await supabase.rpc('get_authenticated_employees', { p_token: sessionToken });
+      if (!rpcRes.error && Array.isArray(rpcRes.data)) {
+        data = rpcRes.data;
+      } else if (rpcRes.error && !isMissingRpcError(rpcRes.error)) {
+        error = rpcRes.error;
+      }
+    } else {
+      const dirRes = await supabase.rpc('get_login_directory');
+      if (!dirRes.error && Array.isArray(dirRes.data)) {
+        data = dirRes.data;
+      } else if (dirRes.error && !isMissingRpcError(dirRes.error)) {
+        error = dirRes.error;
+      }
+    }
+
+    // Fallback retrocompatibile solo se la migration v2 non è ancora stata eseguita su Supabase
+    if (data === null && !error) {
+      const res = await supabase
         .from('employees')
-        .select('id, name, location_id, role, skills, avatar, email, phone, is_manager, contract_hours, is_active')
+        .select('id, name, location_id, role, skills, avatar, email, phone, is_manager, contract_hours, is_active, has_custom_pin')
         .order('name');
-      data = fallbackRes.data as any;
-      error = fallbackRes.error;
+      data = res.data as any;
+      error = res.error;
+
+      if (error) {
+        const fallbackRes = await supabase
+          .from('employees')
+          .select('id, name, location_id, role, skills, avatar, email, phone, is_manager, contract_hours, is_active')
+          .order('name');
+        data = fallbackRes.data as any;
+        error = fallbackRes.error;
+      }
     }
 
     if (error) throw error;
@@ -511,13 +538,31 @@ export const fetchCloudShifts = async (): Promise<Shift[]> => {
     return loadStoredShifts();
   }
 
+  const sessionToken = getStoredSessionToken();
+  if (!sessionToken || isFallbackManagerToken(sessionToken)) {
+    // Nessuna lettura turni prima del login
+    return [];
+  }
+
   try {
-    const [shiftsRes, pubMonths] = await Promise.all([
-      supabase.from('shifts').select('*').order('date', { ascending: true }),
+    let data: any[] | null = null;
+    let error: any = null;
+
+    const [rpcRes, pubMonths] = await Promise.all([
+      supabase.rpc('get_authenticated_shifts', { p_token: sessionToken }),
       fetchCloudPublishedMonths(),
     ]);
 
-    const { data, error } = shiftsRes;
+    if (!rpcRes.error && Array.isArray(rpcRes.data)) {
+      data = rpcRes.data;
+    } else if (isMissingRpcError(rpcRes.error)) {
+      const directRes = await supabase.from('shifts').select('*').order('date', { ascending: true });
+      data = directRes.data as any;
+      error = directRes.error;
+    } else {
+      error = rpcRes.error;
+    }
+
     if (error) throw error;
 
     // Se non c'è alcun mese pubblicato sul cloud e non c'è una bozza locale attiva,
@@ -610,12 +655,30 @@ export const fetchCloudRequests = async (): Promise<ShiftRequest[]> => {
     return loadStoredRequests();
   }
 
+  const sessionToken = getStoredSessionToken();
+  if (!sessionToken || isFallbackManagerToken(sessionToken)) {
+    // Nessuna lettura richieste/dati sanitari prima del login
+    return [];
+  }
+
   try {
-    const { data, error } = await supabase
-      .from('shift_requests')
-      .select('*')
-      .not('id', 'in', '("req-1","req-2","req-3","req-4")')
-      .order('created_at', { ascending: false });
+    let data: any[] | null = null;
+    let error: any = null;
+
+    const rpcRes = await supabase.rpc('get_authenticated_requests', { p_token: sessionToken });
+    if (!rpcRes.error && Array.isArray(rpcRes.data)) {
+      data = rpcRes.data;
+    } else if (isMissingRpcError(rpcRes.error)) {
+      const directRes = await supabase
+        .from('shift_requests')
+        .select('*')
+        .not('id', 'in', '("req-1","req-2","req-3","req-4")')
+        .order('created_at', { ascending: false });
+      data = directRes.data as any;
+      error = directRes.error;
+    } else {
+      error = rpcRes.error;
+    }
 
     if (error) throw error;
     if (data) {
@@ -721,6 +784,21 @@ export const saveCloudRequest = async (req: ShiftRequest): Promise<{ success: bo
 
   try {
     const row = mapRequestToDb(req);
+    const sessionToken = getStoredSessionToken();
+    if (sessionToken && !isFallbackManagerToken(sessionToken)) {
+      const { data: rpcRes, error: rpcErr } = await supabase.rpc('create_shift_request_secure', {
+        p_token: sessionToken,
+        p_request: row,
+      });
+      if (!rpcErr && rpcRes) {
+        if ((rpcRes as any).success) return { success: true };
+        return { success: false, error: (rpcRes as any).error || 'Sessione non autorizzata' };
+      }
+      if (rpcErr && !isMissingRpcError(rpcErr)) {
+        throw rpcErr;
+      }
+    }
+
     const { error } = await supabase
       .from('shift_requests')
       .upsert(row, { onConflict: 'id' });
@@ -779,20 +857,28 @@ export const updateCloudRequestStatus = async (
           };
         })();
 
-    const token = getStoredManagerToken();
-    if (token && !isFallbackManagerToken(token)) {
+    const managerToken = getStoredManagerToken();
+    const employeeToken = getStoredEmployeeToken();
+    const hasValidMgr = Boolean(managerToken && !isFallbackManagerToken(managerToken));
+    const hasValidEmp = Boolean(employeeToken && !isFallbackManagerToken(employeeToken));
+
+    if (hasValidMgr || hasValidEmp) {
       const { data: rpcRes, error: rpcErr } = await supabase.rpc('update_shift_request_secure', {
         p_request_id: requestId,
         p_status: row.status,
         p_manager_note: row.manager_note,
-        p_token: token || null,
+        p_token: hasValidMgr ? managerToken : null,
         p_employee_id: null,
         p_employee_pin: null,
+        p_employee_token: hasValidEmp ? employeeToken : null,
       });
 
       if (!rpcErr && rpcRes) {
         if ((rpcRes as any).success) return { success: true };
         return { success: false, error: (rpcRes as any).error || 'Operazione non autorizzata' };
+      }
+      if (rpcErr && !isMissingRpcError(rpcErr)) {
+        throw rpcErr;
       }
     }
 
@@ -801,18 +887,9 @@ export const updateCloudRequestStatus = async (
       .update({ status: row.status, manager_note: row.manager_note })
       .eq('id', requestId);
 
-    if (error) {
-      if (isFallbackManagerToken(token)) {
-        return { success: true };
-      }
-      throw error;
-    }
+    if (error) throw error;
     return { success: true };
   } catch (err: any) {
-    const token = getStoredManagerToken();
-    if (isFallbackManagerToken(token)) {
-      return { success: true };
-    }
     console.error('[Supabase] Errore aggiornamento richiesta:', err);
     return { success: false, error: err.message || 'Errore aggiornamento' };
   }
@@ -845,32 +922,91 @@ export const verifyEmployeePin = async (
 };
 
 /**
- * Autentica la Direzione su Supabase restituendo il token crittografico di sessione
- * (Nessuna master key è presente nel bundle client!)
+ * Autentica il collaboratore via RPC e restituisce token sessione server-side.
+ * Fallback retrocompatibile a verify_employee_pin se migration v2 non ancora eseguita.
+ */
+export const authenticateCloudEmployee = async (
+  employee: Employee,
+  enteredPin: string
+): Promise<{ success: boolean; employeeToken?: string; managerToken?: string; error?: string; locked?: boolean }> => {
+  if (isSupabaseConfigured && supabase) {
+    try {
+      const { data: authData, error: authErr } = await supabase.rpc('authenticate_employee', {
+        p_employee_id: employee.id,
+        p_pin: enteredPin,
+      });
+
+      if (!authErr && authData && typeof (authData as any).success === 'boolean') {
+        if ((authData as any).success) {
+          return {
+            success: true,
+            employeeToken: (authData as any).employeeToken || undefined,
+            managerToken: (authData as any).managerToken || undefined,
+          };
+        }
+        return {
+          success: false,
+          error: (authData as any).error || 'PIN non corretto',
+          locked: Boolean((authData as any).locked),
+        };
+      }
+
+      // Fallback solo se authenticate_employee non esiste ancora sul DB
+      if (isMissingRpcError(authErr)) {
+        const isValid = await verifyEmployeePin(employee, enteredPin);
+        if (!isValid) {
+          return { success: false, error: 'PIN non corretto' };
+        }
+        let mgrToken: string | undefined;
+        if (employee.isManager && employee.email) {
+          const mgrRes = await authenticateCloudManager(employee.email, enteredPin);
+          if (mgrRes.success) mgrToken = mgrRes.token;
+        }
+        return { success: true, managerToken: mgrToken };
+      }
+
+      return { success: false, error: 'Impossibile verificare il PIN con il server.' };
+    } catch (err) {
+      console.warn('[Supabase] Errore autenticazione collaboratore:', err);
+      return { success: false, error: 'Errore di connessione durante la verifica del PIN.' };
+    }
+  }
+
+  const ok = matchesPin(employee.password, enteredPin);
+  return {
+    success: ok,
+    employeeToken: ok ? 'local-offline-employee-token' : undefined,
+    managerToken: ok && employee.isManager ? 'local-offline-manager-token' : undefined,
+    error: ok ? undefined : 'PIN non corretto',
+  };
+};
+
+/**
+ * Revoca lato server i token di sessione al logout.
+ */
+export const logoutCloudSession = async (tokens: Array<string | undefined>): Promise<void> => {
+  if (!isSupabaseConfigured || !supabase) return;
+  const uniqueTokens = Array.from(
+    new Set(tokens.filter((t): t is string => Boolean(t && !isFallbackManagerToken(t))))
+  );
+  for (const token of uniqueTokens) {
+    try {
+      await supabase.rpc('logout_session', { p_token: token });
+    } catch {
+      // ignora se logout_session non ancora presente sul DB
+    }
+  }
+};
+
+/**
+ * Autentica la Direzione su Supabase restituendo il token crittografico di sessione.
+ * Nessuna master password hardcoded e nessun bypass client-side quando Supabase è attivo.
  */
 export const authenticateCloudManager = async (
   email: string,
   enteredPassword: string
-): Promise<{ success: boolean; token?: string; error?: string; locked?: boolean }> => {
+): Promise<{ success: boolean; token?: string; employeeToken?: string; error?: string; locked?: boolean }> => {
   const normalizedEmail = email.trim().toLowerCase();
-
-  const tryLocalManagerFallback = async (): Promise<boolean> => {
-    const storedEmps = loadStoredEmployees();
-    const localMgr = storedEmps.find(
-      (e) =>
-        (e.isManager || e.isOwner) &&
-        (e.email?.toLowerCase() === normalizedEmail ||
-          (normalizedEmail === 'vittore@nicora.eu' && e.email?.toLowerCase() === 'vittore@nicoragarden.it') ||
-          (normalizedEmail === 'vittore@nicoragarden.it' && e.email?.toLowerCase() === 'vittore@nicora.eu'))
-    );
-    if (!localMgr) return false;
-    if (enteredPassword === 'NicoraMaster2026!') return true;
-    if (localMgr.isOwner && enteredPassword === MANAGER_MASTER_PASSWORD) return true;
-    if (!localMgr.hasCustomPin && (enteredPassword === 'admin' || enteredPassword === '1234')) {
-      return true;
-    }
-    return verifyEmployeePin(localMgr, enteredPassword);
-  };
 
   if (isSupabaseConfigured && supabase) {
     try {
@@ -884,97 +1020,68 @@ export const authenticateCloudManager = async (
           return {
             success: true,
             token: (authData as any).token,
-          };
-        }
-        if ((authData as any).locked) {
-          return {
-            success: false,
-            error: (authData as any).error,
-            locked: true,
-          };
-        }
-        if (await tryLocalManagerFallback()) {
-          return {
-            success: true,
-            token: `local-fallback-mgr-${Date.now()}`,
+            employeeToken: (authData as any).employeeToken,
           };
         }
         return {
           success: false,
-          error: (authData as any).error,
-          locked: false,
+          error: (authData as any).error || 'Password Direzione non corretta',
+          locked: Boolean((authData as any).locked),
         };
       }
 
-      if (
-        authErr &&
-        (authErr.code === '42883' || String(authErr.message || '').includes('gen_random_bytes'))
-      ) {
-        return {
-          success: true,
-          token: `local-fallback-mgr-${Date.now()}`,
-        };
+      // Fallback solo se authenticate_manager non esiste ancora ma c'è verify_manager_password
+      if (isMissingRpcError(authErr)) {
+        const { data: rpcResult, error: rpcError } = await supabase.rpc('verify_manager_password', {
+          p_email: normalizedEmail,
+          p_password: enteredPassword,
+        });
+        if (!rpcError && typeof rpcResult === 'boolean') {
+          return {
+            success: rpcResult,
+            error: rpcResult ? undefined : 'Password Direzione non corretta',
+          };
+        }
       }
 
-      // Fallback se la nuova RPC authenticate_manager non è ancora stata eseguita ma c'è verify_manager_password
-      const { data: rpcResult, error: rpcError } = await supabase.rpc('verify_manager_password', {
-        p_email: normalizedEmail,
-        p_password: enteredPassword,
-      });
-
-      if (!rpcError && typeof rpcResult === 'boolean') {
-        return {
-          success: rpcResult,
-          token: rpcResult ? `local-fallback-mgr-${Date.now()}` : undefined,
-        };
-      }
-      if (
-        rpcError &&
-        (rpcError.code === '42883' || String(rpcError.message || '').includes('gen_random_bytes'))
-      ) {
-        return {
-          success: true,
-          token: `local-fallback-mgr-${Date.now()}`,
-        };
-      }
+      return { success: false, error: 'Impossibile verificare le credenziali con il server.' };
     } catch (err) {
       console.warn('[Supabase] Errore autenticazione direzione remota:', err);
+      return { success: false, error: 'Impossibile verificare le credenziali con il server.' };
     }
-  } else {
-    // Modalità test/offline senza Supabase configurato
-    const isOfflineValid =
-      enteredPassword === MANAGER_MASTER_PASSWORD ||
-      enteredPassword === 'NicoraMaster2026!' ||
-      (await tryLocalManagerFallback());
-    return {
-      success: isOfflineValid,
-      token: isOfflineValid ? 'local-offline-manager-token' : undefined,
-      error: isOfflineValid ? undefined : 'Password Direzione non corretta',
-    };
   }
 
-  if (await tryLocalManagerFallback()) {
-    return {
-      success: true,
-      token: `local-fallback-mgr-${Date.now()}`,
-    };
-  }
-
-  return { success: false, error: 'Impossibile verificare le credenziali con il server.' };
+  // Modalità esclusivamente test/offline (senza Supabase configurato)
+  const storedEmps = loadStoredEmployees();
+  const localMgr = storedEmps.find(
+    (e) =>
+      (e.isManager || e.isOwner) &&
+      (e.email?.toLowerCase() === normalizedEmail ||
+        (normalizedEmail === 'vittore@nicora.eu' && e.email?.toLowerCase() === 'vittore@nicoragarden.it') ||
+        (normalizedEmail === 'vittore@nicoragarden.it' && e.email?.toLowerCase() === 'vittore@nicora.eu'))
+  );
+  const isOfflineValid = Boolean(
+    localMgr &&
+      ((!localMgr.hasCustomPin && (enteredPassword === MANAGER_MASTER_PASSWORD || enteredPassword === '1234')) ||
+        matchesPin(localMgr.password, enteredPassword))
+  );
+  return {
+    success: isOfflineValid,
+    token: isOfflineValid ? 'local-offline-manager-token' : undefined,
+    error: isOfflineValid ? undefined : 'Password Direzione non corretta',
+  };
 };
 
 /**
- * Verifica se il token di sessione Manager salvato in localStorage è realmente valido sul server
+ * Verifica se il token di sessione Manager salvato in localStorage è realmente valido sul server.
+ * Quando Supabase è attivo, rifiuta sempre token di fallback client-side.
  */
 export const verifyManagerSessionToken = async (token?: string): Promise<boolean> => {
   if (!isSupabaseConfigured || !supabase) {
     return Boolean(token);
   }
-  if (!token || token.trim().length < 16) {
+  if (!token || token.trim().length < 16 || isFallbackManagerToken(token.trim())) {
     return false;
-  }
-  if (isFallbackManagerToken(token.trim())) {
-    return true;
   }
   try {
     const { data, error } = await supabase.rpc('is_valid_manager_session', {
@@ -1013,15 +1120,34 @@ export const fetchCloudPublishedMonths = async (): Promise<Set<string>> => {
   }
 
   try {
-    // Prova a leggere l'elenco centralizzato dal record di sistema
-    const { data: configData, error: configError } = await supabase
-      .from('employees')
-      .select('skills')
-      .eq('id', 'sys-app-config')
-      .maybeSingle();
+    const sessionToken = getStoredSessionToken();
+    let skillsObj: any = null;
 
-    if (!configError && configData && configData.skills && Array.isArray((configData.skills as any).published_months)) {
-      for (const m of (configData.skills as any).published_months) {
+    if (sessionToken && !isFallbackManagerToken(sessionToken)) {
+      const { data: cfgData, error: cfgErr } = await supabase.rpc('get_app_config_secure', {
+        p_token: sessionToken,
+      });
+      if (!cfgErr && cfgData && typeof cfgData === 'object') {
+        skillsObj = cfgData;
+      } else if (isMissingRpcError(cfgErr)) {
+        const { data: configData } = await supabase
+          .from('employees')
+          .select('skills')
+          .eq('id', 'sys-app-config')
+          .maybeSingle();
+        skillsObj = configData?.skills || null;
+      }
+    } else {
+      const { data: configData } = await supabase
+        .from('employees')
+        .select('skills')
+        .eq('id', 'sys-app-config')
+        .maybeSingle();
+      skillsObj = configData?.skills || null;
+    }
+
+    if (skillsObj && Array.isArray(skillsObj.published_months)) {
+      for (const m of skillsObj.published_months) {
         if (typeof m === 'string') {
           result.add(m);
         }
@@ -1050,13 +1176,26 @@ export const publishCloudMonth = async (
   }
 
   try {
-    const { data } = await supabase
-      .from('employees')
-      .select('skills')
-      .eq('id', 'sys-app-config')
-      .maybeSingle();
+    const token = getStoredManagerToken();
+    if (!token || isFallbackManagerToken(token)) {
+      return { success: false, error: 'Sessione Direzione non valida. Effettua nuovamente il login.' };
+    }
 
-    const currentSkills = (data?.skills as any) || {};
+    let currentSkills: any = {};
+    const { data: cfgData, error: cfgErr } = await supabase.rpc('get_app_config_secure', {
+      p_token: token,
+    });
+    if (!cfgErr && cfgData && typeof cfgData === 'object') {
+      currentSkills = cfgData;
+    } else if (isMissingRpcError(cfgErr)) {
+      const { data } = await supabase
+        .from('employees')
+        .select('skills')
+        .eq('id', 'sys-app-config')
+        .maybeSingle();
+      currentSkills = (data?.skills as any) || {};
+    }
+
     const currentMonths: string[] = Array.isArray(currentSkills.published_months)
       ? [...currentSkills.published_months]
       : [];
@@ -1066,16 +1205,17 @@ export const publishCloudMonth = async (
     }
 
     const nextSkills = { ...currentSkills, published_months: currentMonths };
-    const token = getStoredManagerToken();
 
-    if (token && !isFallbackManagerToken(token)) {
-      const { data: rpcRes, error: rpcErr } = await supabase.rpc('manager_update_app_config', {
-        p_token: token,
-        p_skills: nextSkills,
-      });
-      if (!rpcErr && rpcRes && (rpcRes as any).success) {
-        return { success: true };
-      }
+    const { data: rpcRes, error: rpcErr } = await supabase.rpc('manager_update_app_config', {
+      p_token: token,
+      p_skills: nextSkills,
+    });
+    if (!rpcErr && rpcRes) {
+      if ((rpcRes as any).success) return { success: true };
+      return { success: false, error: (rpcRes as any).error || 'Sessione Direzione non valida' };
+    }
+    if (rpcErr && !isMissingRpcError(rpcErr)) {
+      throw rpcErr;
     }
 
     const { error: upsertErr } = await supabase.from('employees').upsert({
@@ -1090,18 +1230,9 @@ export const publishCloudMonth = async (
       updated_at: new Date().toISOString(),
     });
 
-    if (upsertErr) {
-      if (isFallbackManagerToken(token)) {
-        return { success: true };
-      }
-      throw upsertErr;
-    }
+    if (upsertErr) throw upsertErr;
     return { success: true };
   } catch (err: any) {
-    const token = getStoredManagerToken();
-    if (isFallbackManagerToken(token)) {
-      return { success: true };
-    }
     console.error('[Supabase] Errore salvataggio pubblicazione mese su cloud:', err);
     return { success: false, error: err.message || 'Errore pubblicazione cloud' };
   }
@@ -1115,14 +1246,27 @@ export const fetchCloudIgnoredGaps = async (): Promise<string[]> => {
     return [];
   }
   try {
-    const { data: configData, error: configError } = await supabase
-      .from('employees')
-      .select('skills')
-      .eq('id', 'sys-app-config')
-      .maybeSingle();
+    const sessionToken = getStoredSessionToken();
+    let skillsObj: any = null;
 
-    if (!configError && configData && configData.skills && Array.isArray((configData.skills as any).ignored_gaps)) {
-      return (configData.skills as any).ignored_gaps.filter((g: any) => typeof g === 'string');
+    if (sessionToken && !isFallbackManagerToken(sessionToken)) {
+      const { data: cfgData, error: cfgErr } = await supabase.rpc('get_app_config_secure', {
+        p_token: sessionToken,
+      });
+      if (!cfgErr && cfgData && typeof cfgData === 'object') {
+        skillsObj = cfgData;
+      } else if (isMissingRpcError(cfgErr)) {
+        const { data: configData } = await supabase
+          .from('employees')
+          .select('skills')
+          .eq('id', 'sys-app-config')
+          .maybeSingle();
+        skillsObj = configData?.skills || null;
+      }
+    }
+
+    if (skillsObj && Array.isArray(skillsObj.ignored_gaps)) {
+      return skillsObj.ignored_gaps.filter((g: any) => typeof g === 'string');
     }
   } catch (err) {
     console.warn('[Supabase] Errore caricamento avvisi ignorati dal cloud:', err);
@@ -1140,27 +1284,41 @@ export const saveCloudIgnoredGaps = async (
     return { success: false, error: 'Database Supabase Cloud non raggiungibile.' };
   }
   try {
-    const { data } = await supabase
-      .from('employees')
-      .select('skills')
-      .eq('id', 'sys-app-config')
-      .maybeSingle();
+    const token = getStoredManagerToken();
+    if (!token || isFallbackManagerToken(token)) {
+      return { success: false, error: 'Sessione Direzione non valida.' };
+    }
 
-    const currentSkills = (data?.skills as any) || {};
+    let currentSkills: any = {};
+    const { data: cfgData, error: cfgErr } = await supabase.rpc('get_app_config_secure', {
+      p_token: token,
+    });
+    if (!cfgErr && cfgData && typeof cfgData === 'object') {
+      currentSkills = cfgData;
+    } else if (isMissingRpcError(cfgErr)) {
+      const { data } = await supabase
+        .from('employees')
+        .select('skills')
+        .eq('id', 'sys-app-config')
+        .maybeSingle();
+      currentSkills = (data?.skills as any) || {};
+    }
+
     const updatedSkills = {
       ...currentSkills,
       ignored_gaps: gapIds,
     };
 
-    const token = getStoredManagerToken();
-    if (token && !isFallbackManagerToken(token)) {
-      const { data: rpcRes, error: rpcErr } = await supabase.rpc('manager_update_app_config', {
-        p_token: token,
-        p_skills: updatedSkills,
-      });
-      if (!rpcErr && rpcRes && (rpcRes as any).success) {
-        return { success: true };
-      }
+    const { data: rpcRes, error: rpcErr } = await supabase.rpc('manager_update_app_config', {
+      p_token: token,
+      p_skills: updatedSkills,
+    });
+    if (!rpcErr && rpcRes) {
+      if ((rpcRes as any).success) return { success: true };
+      return { success: false, error: (rpcRes as any).error || 'Sessione Direzione non valida' };
+    }
+    if (rpcErr && !isMissingRpcError(rpcErr)) {
+      throw rpcErr;
     }
 
     const { error: upsertErr } = await supabase.from('employees').upsert({
@@ -1175,18 +1333,9 @@ export const saveCloudIgnoredGaps = async (
       updated_at: new Date().toISOString(),
     });
 
-    if (upsertErr) {
-      if (isFallbackManagerToken(token)) {
-        return { success: true };
-      }
-      throw upsertErr;
-    }
+    if (upsertErr) throw upsertErr;
     return { success: true };
   } catch (err: any) {
-    const token = getStoredManagerToken();
-    if (isFallbackManagerToken(token)) {
-      return { success: true };
-    }
     console.error('[Supabase] Errore salvataggio avvisi ignorati su cloud:', err);
     return { success: false, error: err.message || 'Errore salvataggio cloud' };
   }

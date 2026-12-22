@@ -3,7 +3,7 @@ import { Employee, LocationId, UserSession } from '../../domain/types';
 import { NicoraLogo } from '../NicoraLogo';
 import { LOCATIONS } from '../../domain/mockData';
 import { matchesPin } from '../../domain/pin';
-import { authenticateCloudManager, verifyEmployeePin } from '../../services/supabaseService';
+import { authenticateCloudEmployee, authenticateCloudManager } from '../../services/supabaseService';
 import { 
   AlertCircle, 
   ArrowRight, 
@@ -185,14 +185,16 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ employees, onLoginSucc
         return;
       }
 
-      const isValidPin = await verifyEmployeePin(emp, password);
-      if (!isValidPin) {
-        registerFailedAttempt('PIN non corretto. Verifica il codice o tocca "Hai dimenticato il PIN?"');
+      const empAuthRes = await authenticateCloudEmployee(emp, password);
+      if (!empAuthRes.success) {
+        registerFailedAttempt(
+          empAuthRes.error || 'PIN non corretto. Verifica il codice o tocca "Hai dimenticato il PIN?"'
+        );
         return;
       }
 
-      let managerToken: string | undefined = undefined;
-      if (emp.isManager && emp.email) {
+      let managerToken: string | undefined = empAuthRes.managerToken;
+      if (!managerToken && emp.isManager && emp.email) {
         const authRes = await authenticateCloudManager(emp.email, password);
         if (authRes.success && authRes.token) {
           managerToken = authRes.token;
@@ -214,6 +216,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ employees, onLoginSucc
           },
           role: emp.isManager ? 'manager' : 'employee',
           managerToken,
+          employeeToken: empAuthRes.employeeToken,
         },
         emp.locationId
       );
@@ -268,6 +271,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ employees, onLoginSucc
           user: userForSession,
           role: 'manager',
           managerToken: authRes.token,
+          employeeToken: authRes.employeeToken,
         },
         managerUser.isOwner ? activeLocation : (managerUser.locationId || activeLocation)
       );
@@ -448,12 +452,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ employees, onLoginSucc
                     )}
                   </div>
 
-                  {/* Metadata Pill */}
+                  {/* Metadata Pill (senza esporre email personale prima del login) */}
                   {selectedEmp && (
                     <div className="p-2 bg-nicora-teal-light/40 border border-nicora-teal-border/30 rounded-xl flex items-center gap-2 text-[11px] text-nicora-muted">
                       <span className="w-1.5 h-1.5 rounded-full bg-nicora-teal flex-shrink-0"></span>
                       <p className="truncate">
-                        Email: <strong className="text-neutral-800 font-semibold">{selectedEmp.email}</strong> • Reparto: <strong className="text-neutral-800 font-semibold">{selectedEmp.role}</strong>
+                        Reparto principale: <strong className="text-neutral-800 font-semibold">{selectedEmp.role}</strong>
                       </p>
                     </div>
                   )}
@@ -736,16 +740,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ employees, onLoginSucc
 
                 <div className="space-y-2">
                   <div className="p-3 bg-neutral-50 rounded-xl border border-neutral-200 space-y-1">
-                    <p className="font-bold text-neutral-800">1. Master Recovery Key Riservata</p>
+                    <p className="font-bold text-neutral-800">Ripristino protetto lato server</p>
                     <p className="text-[11px] text-neutral-600">
-                      Inserisci la Master Recovery Key di riserva indicata nella documentazione riservata di consegna dell&apos;applicazione.
-                    </p>
-                  </div>
-
-                  <div className="p-3 bg-neutral-50 rounded-xl border border-neutral-200 space-y-1">
-                    <p className="font-bold text-neutral-800">2. Ripristino tramite Amministratore</p>
-                    <p className="text-[11px] text-neutral-600">
-                      Contatta il supporto tecnico per verificare o aggiornare le credenziali direttamente sul database cloud.
+                      Per sicurezza non esistono chiavi universali nell&apos;applicazione. Contatta Davide per reimpostare la password direttamente dal database cloud Supabase.
                     </p>
                   </div>
                 </div>

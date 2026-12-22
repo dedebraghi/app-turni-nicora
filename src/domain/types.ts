@@ -51,6 +51,7 @@ export interface UserSession {
   user: Employee;
   role: 'employee' | 'manager';
   managerToken?: string;
+  employeeToken?: string;
 }
 
 export interface Shift {

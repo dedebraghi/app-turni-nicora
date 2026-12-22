@@ -2,6 +2,18 @@ import { Department, Employee, LocationId, LocationInfo, MonthCoverageInfo, Mont
 import { DEPARTMENTS, normalizeDepartment } from '../domain/rules';
 import { formatItalianDate, getLeaveHours, getShiftHours } from '../engine/schedulerEngine';
 
+/**
+ * Escapa i caratteri HTML speciali per prevenire Stored XSS nelle finestre di stampa.
+ */
+export const escapeHtml = (value: unknown): string => {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+};
+
 interface ExportParams {
 
   location: LocationInfo;
@@ -96,7 +108,7 @@ export const printWeeklyBoard = ({
     <html lang="it">
     <head>
       <meta charset="utf-8">
-      <title>Bacheca Turni - ${location.name}</title>
+      <title>Bacheca Turni - ${escapeHtml(location.name)}</title>
       <style>
         @page {
           size: A4 landscape;
@@ -224,12 +236,12 @@ export const printWeeklyBoard = ({
     <body>
       <div class="header">
         <div>
-          <h1 class="title">NICORA GARDEN CENTER — ${location.name.toUpperCase()}</h1>
-          <div class="subtitle">TABELLONE TURNI: DOMENICA ${formatItalianDate(startDay.dateStr)} ➔ SABATO ${formatItalianDate(endDay.dateStr)}</div>
+          <h1 class="title">NICORA GARDEN CENTER — ${escapeHtml(location.name.toUpperCase())}</h1>
+          <div class="subtitle">TABELLONE TURNI: DOMENICA ${escapeHtml(formatItalianDate(startDay.dateStr))} ➔ SABATO ${escapeHtml(formatItalianDate(endDay.dateStr))}</div>
         </div>
         <div class="meta">
           <div>Orario: Lun-Dom 08:30–19:30</div>
-          <div>Stampato il: ${new Date().toLocaleDateString('it-IT')}</div>
+          <div>Stampato il: ${escapeHtml(new Date().toLocaleDateString('it-IT'))}</div>
         </div>
       </div>
 
@@ -239,7 +251,7 @@ export const printWeeklyBoard = ({
             <th class="emp-col">Collaboratore</th>
             ${weekDays.map((d) => `
               <th class="${d.isWeekend ? 'weekend' : ''}">
-                ${d.dayShort.toUpperCase()}<br>${d.dayNum}
+                ${escapeHtml(d.dayShort.toUpperCase())}<br>${escapeHtml(d.dayNum)}
               </th>
             `).join('')}
           </tr>
@@ -249,8 +261,8 @@ export const printWeeklyBoard = ({
             return `
               <tr>
                 <td class="emp-name">
-                  ${emp.name}
-                  <div style="font-size: 9px; color: #888; font-weight: normal;">${emp.role}</div>
+                  ${escapeHtml(emp.name)}
+                  <div style="font-size: 9px; color: #888; font-weight: normal;">${escapeHtml(emp.role)}</div>
                 </td>
                 ${weekDays.map((d) => {
                   const shift = shifts.find((s) => s.employeeId === emp.id && s.date === d.dateStr);
@@ -260,7 +272,10 @@ export const printWeeklyBoard = ({
                     return '<td class="type-riposo">Riposo</td>';
                   }
                   if (shift.type === 'ferie') {
-                    return '<td class="type-ferie">🌴 Ferie</td>';
+                    return '<td class="type-ferie">Ferie</td>';
+                  }
+                  if (shift.type === 'malattia') {
+                    return '<td class="type-ferie">Malattia</td>';
                   }
 
                   let deptClass = 'dept-serra';
@@ -270,8 +285,8 @@ export const printWeeklyBoard = ({
 
                   return `
                     <td>
-                      <div class="${deptClass}">${shift.department || emp.role}</div>
-                      <span class="hours">${shift.startTime || '08:30'} - ${shift.endTime || '19:30'}</span>
+                      <div class="${deptClass}">${escapeHtml(shift.department || emp.role)}</div>
+                      <span class="hours">${escapeHtml(shift.startTime || '08:30')} - ${escapeHtml(shift.endTime || '19:30')}</span>
                     </td>
                   `;
                 }).join('')}
@@ -283,14 +298,8 @@ export const printWeeklyBoard = ({
 
       <div class="footer">
         <div>Presidio Cassa contrassegnato in rosso • 5 giorni lavorativi su 7 garantiti</div>
-        <div>Nicora Garden Management Suite</div>
+        <div>Nicora Garden • Gestione Turni</div>
       </div>
-
-      <script>
-        window.onload = function() {
-          window.print();
-        }
-      </script>
     </body>
     </html>
   `;
@@ -298,6 +307,14 @@ export const printWeeklyBoard = ({
   printWindow.document.open();
   printWindow.document.write(htmlContent);
   printWindow.document.close();
+  printWindow.focus();
+  setTimeout(() => {
+    try {
+      printWindow.print();
+    } catch {
+      // ignore print errors in headless/popup-restricted contexts
+    }
+  }, 250);
 };
 
 const ITALIAN_MONTHS = [
@@ -573,7 +590,12 @@ export const exportMonthlyReportCSV = (
     if (typeof val === 'number') {
       return `"${val.toString().replace('.', ',')}"`;
     }
-    const clean = (val || '').toString().replace(/"/g, '""');
+    let raw = (val || '').toString();
+    // Previene CSV Formula Injection in Excel/Google Sheets senza alterare il segnaposto '-' o numeri negativi
+    if (/^[=+@\t\r]/.test(raw) || (/^-/.test(raw) && raw !== '-' && !/^-\d+([.,]\d+)?$/.test(raw))) {
+      raw = `'${raw}`;
+    }
+    const clean = raw.replace(/"/g, '""');
     return `"${clean}"`;
   };
 
@@ -673,7 +695,7 @@ export const printMonthlyReport = (
   const warningHtml = summary.coverage?.coverageWarning
     ? `
       <div style="background-color: #fffbeb; border: 1.5px solid #f59e0b; border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; color: #92400e; font-size: 10.5px; font-weight: 600;">
-        ⚠️ <strong>ATTENZIONE COPERTURA MESE:</strong> ${summary.coverage.coverageWarning}
+        <strong>ATTENZIONE COPERTURA MESE:</strong> ${escapeHtml(summary.coverage.coverageWarning)}
       </div>
     `
     : '';
@@ -683,7 +705,7 @@ export const printMonthlyReport = (
     <html lang="it">
     <head>
       <meta charset="utf-8">
-      <title>Report Ore Lavorate - Nicora Garden ${locationName} (${summary.monthLabel})</title>
+      <title>Report Ore Lavorate - Nicora Garden ${escapeHtml(locationName)} (${escapeHtml(summary.monthLabel)})</title>
       <style>
         @page {
           size: A4 landscape;
@@ -822,12 +844,12 @@ export const printMonthlyReport = (
     <body>
       <div class="header">
         <div>
-          <h1 class="title">NICORA GARDEN — ${locationName.toUpperCase()}</h1>
-          <div class="subtitle">ORE LAVORATE E PRESENZE DI SEDE: ${summary.monthLabel.toUpperCase()}</div>
+          <h1 class="title">NICORA GARDEN — ${escapeHtml(locationName.toUpperCase())}</h1>
+          <div class="subtitle">ORE LAVORATE E PRESENZE DI SEDE: ${escapeHtml(summary.monthLabel.toUpperCase())}</div>
         </div>
         <div class="meta">
           <div>Uso: Consulente del Lavoro / Amministrazione</div>
-          <div>Data Stampa: ${new Date().toLocaleDateString('it-IT')}</div>
+          <div>Data Stampa: ${escapeHtml(new Date().toLocaleDateString('it-IT'))}</div>
         </div>
       </div>
 
@@ -885,26 +907,26 @@ export const printMonthlyReport = (
           ${summary.employeeSummaries.map((s) => `
             <tr>
               <td class="emp-name">
-                ${s.employee.name}
+                ${escapeHtml(s.employee.name)}
                 ${s.isMobile ? `<span class="mobile-tag">[PERSONALE MOBILE]</span>` : ''}
               </td>
-              <td>${s.employee.role}</td>
-              <td>${s.employee.contractHours || 40}h/sett</td>
-              <td>${s.daysCount.presence}</td>
-              <td>${s.daysCount.rest}</td>
-              <td>${s.daysCount.leave}</td>
-              <td>${s.daysCount.sick}</td>
-              <td>${(s.departmentHours.Cassa ?? 0) > 0 ? `${s.departmentHours.Cassa}h` : '-'}</td>
-              <td>${(s.departmentHours.Fioreria ?? 0) > 0 ? `${s.departmentHours.Fioreria}h` : '-'}</td>
-              <td>${(s.departmentHours.Decor ?? 0) > 0 ? `${s.departmentHours.Decor}h` : '-'}</td>
-              <td>${(s.departmentHours['Serra Calda'] ?? 0) > 0 ? `${s.departmentHours['Serra Calda']}h` : '-'}</td>
-              <td>${(s.departmentHours['Serra Fredda'] ?? 0) > 0 ? `${s.departmentHours['Serra Fredda']}h` : '-'}</td>
-              <td>${((s.departmentHours.Emporio ?? 0) + (s.departmentHours['Area Tecnica'] ?? 0)) > 0 ? `${(s.departmentHours.Emporio ?? 0) + (s.departmentHours['Area Tecnica'] ?? 0)}h` : '-'}</td>
-              <td class="total-worked">${s.workedHours}h</td>
-              <td>${s.leaveHours > 0 ? `${s.leaveHours}h` : '-'}</td>
+              <td>${escapeHtml(s.employee.role)}</td>
+              <td>${escapeHtml(s.employee.contractHours || 40)}h/sett</td>
+              <td>${escapeHtml(s.daysCount.presence)}</td>
+              <td>${escapeHtml(s.daysCount.rest)}</td>
+              <td>${escapeHtml(s.daysCount.leave)}</td>
+              <td>${escapeHtml(s.daysCount.sick)}</td>
+              <td>${(s.departmentHours.Cassa ?? 0) > 0 ? `${escapeHtml(s.departmentHours.Cassa)}h` : '-'}</td>
+              <td>${(s.departmentHours.Fioreria ?? 0) > 0 ? `${escapeHtml(s.departmentHours.Fioreria)}h` : '-'}</td>
+              <td>${(s.departmentHours.Decor ?? 0) > 0 ? `${escapeHtml(s.departmentHours.Decor)}h` : '-'}</td>
+              <td>${(s.departmentHours['Serra Calda'] ?? 0) > 0 ? `${escapeHtml(s.departmentHours['Serra Calda'])}h` : '-'}</td>
+              <td>${(s.departmentHours['Serra Fredda'] ?? 0) > 0 ? `${escapeHtml(s.departmentHours['Serra Fredda'])}h` : '-'}</td>
+              <td>${((s.departmentHours.Emporio ?? 0) + (s.departmentHours['Area Tecnica'] ?? 0)) > 0 ? `${escapeHtml((s.departmentHours.Emporio ?? 0) + (s.departmentHours['Area Tecnica'] ?? 0))}h` : '-'}</td>
+              <td class="total-worked">${escapeHtml(s.workedHours)}h</td>
+              <td>${s.leaveHours > 0 ? `${escapeHtml(s.leaveHours)}h` : '-'}</td>
               <td style="font-size: 8.5px; text-align: left; padding: 2px 4px;">
                 ${s.isMobile
-                  ? `<strong>${s.workedHours}h qui</strong> • ${s.otherLocationHours}h a ${s.otherLocationName}`
+                  ? `<strong>${escapeHtml(s.workedHours)}h qui</strong> • ${escapeHtml(s.otherLocationHours)}h a ${escapeHtml(s.otherLocationName)}`
                   : '-'
                 }
               </td>
@@ -914,18 +936,18 @@ export const printMonthlyReport = (
             <td class="emp-name">TOTALE SEDE</td>
             <td>-</td>
             <td>-</td>
-            <td>${summary.totalPresenceDays}</td>
-            <td>${summary.totalRestDays}</td>
-            <td>${summary.totalLeaveDays}</td>
-            <td>${summary.totalSickDays}</td>
-            <td>${summary.departmentTotals.Cassa || 0}h</td>
-            <td>${summary.departmentTotals.Fioreria || 0}h</td>
-            <td>${summary.departmentTotals.Decor || 0}h</td>
-            <td>${summary.departmentTotals['Serra Calda'] || 0}h</td>
-            <td>${summary.departmentTotals['Serra Fredda'] || 0}h</td>
-            <td>${(summary.departmentTotals.Emporio || 0) + (summary.departmentTotals['Area Tecnica'] || 0)}h</td>
-            <td class="total-worked">${summary.totalWorkedHours}h</td>
-            <td>${summary.totalLeaveHours}h</td>
+            <td>${escapeHtml(summary.totalPresenceDays)}</td>
+            <td>${escapeHtml(summary.totalRestDays)}</td>
+            <td>${escapeHtml(summary.totalLeaveDays)}</td>
+            <td>${escapeHtml(summary.totalSickDays)}</td>
+            <td>${escapeHtml(summary.departmentTotals.Cassa || 0)}h</td>
+            <td>${escapeHtml(summary.departmentTotals.Fioreria || 0)}h</td>
+            <td>${escapeHtml(summary.departmentTotals.Decor || 0)}h</td>
+            <td>${escapeHtml(summary.departmentTotals['Serra Calda'] || 0)}h</td>
+            <td>${escapeHtml(summary.departmentTotals['Serra Fredda'] || 0)}h</td>
+            <td>${escapeHtml((summary.departmentTotals.Emporio || 0) + (summary.departmentTotals['Area Tecnica'] || 0))}h</td>
+            <td class="total-worked">${escapeHtml(summary.totalWorkedHours)}h</td>
+            <td>${escapeHtml(summary.totalLeaveHours)}h</td>
             <td>-</td>
           </tr>
         </tbody>
@@ -938,14 +960,8 @@ export const printMonthlyReport = (
 
       <div class="footer">
         <div>Documento generato dall'App Turni Nicora Garden per la rendicontazione oraria di sede.</div>
-        <div>Nicora Garden Management Suite</div>
+        <div>Nicora Garden • Gestione Turni</div>
       </div>
-
-      <script>
-        window.onload = function() {
-          window.print();
-        }
-      </script>
     </body>
     </html>
   `;
@@ -953,5 +969,13 @@ export const printMonthlyReport = (
   printWindow.document.open();
   printWindow.document.write(htmlContent);
   printWindow.document.close();
+  printWindow.focus();
+  setTimeout(() => {
+    try {
+      printWindow.print();
+    } catch {
+      // ignore print errors in headless/popup-restricted contexts
+    }
+  }, 250);
 };
 

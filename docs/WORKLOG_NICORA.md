@@ -33,15 +33,26 @@ Documento riservato a uso consuntivo e rendicontazione finale per Vittore Nicora
 | **05/10/2026** | **0.5h** | **Privacy & Isolamento Richieste Personali Collaboratori (GDPR)** | Correzione e blindatura della privacy nelle schede Richieste (Desktop e Mobile): i collaboratori visualizzano rigorosamente solo le proprie richieste personali di ferie, permessi, cambi orario e scambi turno in cui sono direttamente coinvolti (mittente o destinatario), proteggendo motivi di salute e numeri di protocollo INPS, mentre la Direzione mantiene la visibilità completa di tutte le richieste della sede per l'approvazione. Intestazione dinamica contestuale ('Le mie richieste' per lo staff, 'Tutte le richieste' per la Direzione). | ✅ Completato |
 | **05/10/2026** | **1.5h** | **Audit Funzionale Completo, Fix Ciclo Bozze/Realtime & Suite Test 176 Casi** | Risoluzione del root cause sul banner bozza (rimossa auto-pubblicazione spuria da WebSocket Realtime in flushShiftBatch), propagazione istantanea stato pubblicazione cross-device su sys-app-config. Audit su tutti i 13 flussi dell'app e remediation di 5 difetti (etichetta pomeriggio mobile, conservazione sottotipi richieste su Supabase, salvataggio delta modifiche turni, check collisioni scambi 2-step, reset pubblicazione su svuota turni). Costruzione suite automatizzata da 176 test (unit, integration, adversarial stress test) con pass rate al 100%. | ✅ Completato |
 | **07/10/2026** | **1.5h** | **Risoluzione Criticità Copertura, Navigazione Rapida & Competenze Vittore** | Calcolo analitico della copertura oraria su base mensile (`calculateMonthHourlyCoverage`) per entrambe le sedi (Gazzada e Varese). Navigazione guidata rapida alle criticità con pulsante "Risolvi Prima Criticità" nella modale di generazione e card riassuntiva. Indicatori visivi a pillola con allarme sui giorni critici e frecce settimana (desktop e mobile). Persistenza cloud e sincronizzazione Realtime su Supabase (`sys-app-config`) per le regole di presidio ignorate. Allineamento integrale anagrafica collaboratori, ore contrattuali settimanali e reparti primari secondo le specifiche e i fogli di lavoro di Vittore Nicora. Estensione suite a 179 test passati al 100%. | ✅ Completato |
-| **16/10/2026** | **1.0h** | **Security Audit, Blindatura Supabase RLS, Rate Limiting & Protezione Secret** | Audit di sicurezza completo (Security Audit SAST, Commercial Code Auditor e Vercel Firewall). Rimozione e untrack del file `.env` dal repository con aggiornamento `.gitignore`. Introduzione del rate limiting anti brute-force sul login collaboratori con blocco progressivo a 5 tentativi e countdown temporizzato. Rimozione stringhe di accesso generiche in favore della validazione backend. Aggiunta intestazioni HTTP difensive in `vercel.json` (CSP, HSTS, X-Frame-Options, Permissions-Policy). Creazione della migration `migration_security_hardening.sql` per Supabase con funzioni `SECURITY DEFINER` per la verifica protetta dei PIN. Risoluzione vulnerabilità npm audit e validazione suite completa a 185 test passati. | ✅ Completato |
 
 ---
 
-## 📈 Riepilogo Progressivo
+## 🛡️ Interventi Extra & Accompagnamento Operativo (Inclusi nei 6 Mesi di Assistenza — 0,00 € aggiuntivi)
 
-- **Ore Completate e Validate**: **41.5 ore** (**830,00 €**)
-- **Inizio Progetto**: 18 Settembre 2026
-- **Stato**: ✅ Sviluppo completo, Design System Stitch, Auth Security, Bozze Cloud Cross-Device, Copertura Oraria Mensile, Risoluzione Criticità Guidata, Manuale PDF in-app, Privacy Staff, Hardening RLS & Rate Limiting, Suite 185 Test & Build validata.
+Attività di hardening sicurezza, manutenzione evolutiva, bugfix e rifinitura UX svolte oltre le **40,5 ore concordate (810,00 €)** e interamente ricomprese nel supporto gratuito fino al **30 Aprile 2027**.
+
+| Data | Ore Extra | Modulo / Ambito | Descrizione Dettagliata Attività | Valore Stimato | Stato |
+| :--- | :---: | :--- | :--- | :---: | :---: |
+| **16/10/2026** | **1.0h** | **Security Audit v1, Blindatura RLS & Rate Limiting** | Audit SAST/Commercial Code Auditor. Rimozione `.env` dal repo, rate limiting anti brute-force 5 tentativi, security headers HTTP (`vercel.json`), prima migration RLS/RPC `SECURITY DEFINER`, fix npm audit (185 test). | *Incluso (20 €)* | ✅ Completato |
+| **22/12/2026** | **1.0h** | **Security Hardening v2, Audit PC↔Mobile & Bugfix Sync Cloud** | Rimozione definitiva backdoor Master Key da frontend e SQL; hashing bcrypt (`pgcrypto`) dei PIN/password; isolamento RLS GDPR Art. 9 (revoca `SELECT USING (true)` su `employees`, `shifts`, `shift_requests` + RPC autenticate `authenticate_employee`, `get_authenticated_*`, `create_shift_request_secure`, `logout_session`); chiusura bypass autorizzazione in `update_shift_request_secure`; fix Stored XSS nelle stampe (`escapeHtml` + rimozione `unsafe-inline` da CSP) e CSV formula injection; fix sync cloud competenze/ore in `App.tsx`, allineamento validazione PIN a 4 cifre, pulsante Refresh su tutte le viste mobile e indirizzo ufficiale Varese (`Via Carnia 133`). Verifica Node2Shell (CVE-2026-111497). Suite estesa a 197 test. | *Incluso (20 €)* | ✅ Completato |
+
+---
+
+## 📈 Riepilogo Economico & Differenziale Ore
+
+- **Ore Sviluppo Concordate & Fatturate a Saldo**: **40.5 ore** × 20,00 €/h = **810,00 €** *(periodo 18/09 – 07/10/2026)*
+- **Ore Extra Hardening / Supporto / Miglioramenti (Differenziale)**: **+2.0 ore** *(valore commerciale 40,00 € → **0,00 €**, incluse nei 6 mesi di assistenza fino al 30 Aprile 2027)*
+- **Totale Ore Complessive Investite sul Progetto**: **42.5 ore**
+- **Stato**: ✅ Sviluppo completo, Hardening Sicurezza v2 (bcrypt, GDPR RLS, CSP strict, anti-XSS), Sync Cloud competenze/ore, Suite 197 Test & Build validata.
 
 *(Il presente file viene aggiornato al termine di ciascun task operativo).*
 

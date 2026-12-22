@@ -50,6 +50,7 @@ import {
 } from './services/storageService';
 import {
   archiveCloudEmployee,
+  authenticateCloudEmployee,
   authenticateCloudManager,
   deleteCloudEmployee,
   fetchCloudEmployees,
@@ -57,6 +58,7 @@ import {
   fetchCloudShifts,
   fetchCloudPublishedMonths,
   fetchCloudIgnoredGaps,
+  logoutCloudSession,
   saveCloudEmployee,
   saveCloudRequest,
   deleteCloudShifts,
@@ -119,7 +121,7 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('nicora:open-tutorial', handleOpenTutorialEvent);
   }, []);
 
-  // Inizializzazione Cloud al mount con fallback trasparente a locale
+  // Inizializzazione Cloud al mount e ad ogni cambio sessione autenticata (con fallback trasparente a locale)
   useEffect(() => {
     let isMounted = true;
     const initCloud = async () => {
@@ -133,8 +135,10 @@ export const App: React.FC = () => {
         ]);
         if (isMounted) {
           if (cloudEmps && cloudEmps.length > 0) setEmployees(cloudEmps);
-          if (cloudShifts && cloudShifts.length > 0) setShifts(cloudShifts.filter((s) => s.employeeId !== 'emp-gz-4'));
-          if (cloudReqs && cloudReqs.length > 0) setRequests(cloudReqs);
+          if (session) {
+            if (cloudShifts && cloudShifts.length > 0) setShifts(cloudShifts.filter((s) => s.employeeId !== 'emp-gz-4'));
+            setRequests(cloudReqs || []);
+          }
           // Sincronizza lo stato di pubblicazione dal cloud in modo autorevole
           syncPublishedMonthsFromCloud(cloudPubMonths);
           if (cloudIgnoredGaps && cloudIgnoredGaps.length > 0) {
@@ -151,7 +155,7 @@ export const App: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [session?.user?.id, session?.managerToken, session?.employeeToken]);
 
   // Sottoscrizione Realtime WebSocket per aggiornamenti in tempo reale con buffering
   useEffect(() => {
@@ -377,6 +381,7 @@ export const App: React.FC = () => {
   };
 
   const handleLogout = () => {
+    void logoutCloudSession([session?.managerToken, session?.employeeToken]);
     setSession(null);
     setIsManagerMode(false);
     setActiveTab('today');
@@ -629,15 +634,20 @@ export const App: React.FC = () => {
   };
 
   const handleUpdateEmployeeSkills = (employeeId: string, newSkills: SkillScores) => {
+    let updatedTarget: Employee | null = null;
     setEmployees((prev) =>
       prev.map((emp) => {
         if (emp.id === employeeId) {
           const updatedRole = computePrimaryRole(newSkills, emp.locationId, emp.id, emp.name);
-          return { ...emp, skills: newSkills, role: updatedRole };
+          updatedTarget = { ...emp, skills: newSkills, role: updatedRole };
+          return updatedTarget;
         }
         return emp;
       })
     );
+    if (updatedTarget) {
+      void saveCloudEmployee(updatedTarget);
+    }
   };
 
   // Gestione sostituzione d'emergenza / malattia
@@ -1166,11 +1176,17 @@ export const App: React.FC = () => {
                 });
                 return;
               }
-              let refreshedToken = session.managerToken;
-              if (currentEmployee.isManager && currentEmployee.email) {
+              let refreshedManagerToken = session.managerToken;
+              let refreshedEmployeeToken = session.employeeToken;
+              const reAuth = await authenticateCloudEmployee(currentEmployee, newPin);
+              if (reAuth.success) {
+                if (reAuth.employeeToken) refreshedEmployeeToken = reAuth.employeeToken;
+                if (reAuth.managerToken) refreshedManagerToken = reAuth.managerToken;
+              }
+              if (!refreshedManagerToken && currentEmployee.isManager && currentEmployee.email) {
                 const authRes = await authenticateCloudManager(currentEmployee.email, newPin);
                 if (authRes.success && authRes.token) {
-                  refreshedToken = authRes.token;
+                  refreshedManagerToken = authRes.token;
                 }
               }
               const updatedEmp: Employee = {
@@ -1187,7 +1203,8 @@ export const App: React.FC = () => {
                       ...prev,
                       user: updatedEmp,
                       role: updatedEmp.isManager ? 'manager' : prev.role,
-                      managerToken: refreshedToken,
+                      managerToken: refreshedManagerToken,
+                      employeeToken: refreshedEmployeeToken,
                     }
                   : prev
               );
@@ -1238,6 +1255,7 @@ export const App: React.FC = () => {
             onEditShift={(shift) => setEditingShift(shift)}
             onLogout={handleLogout}
             onSaveEmployee={handleSaveEmployee}
+            onRefreshShifts={handleRefreshShifts}
             onOpenTutorial={() => setIsTutorialManualOpen(true)}
           />
         )}
@@ -1287,6 +1305,7 @@ export const App: React.FC = () => {
             onClearJumpToDate={() => setJumpToDateStr(null)}
             ignoredGapIds={ignoredGapIds}
             onIgnoreGap={handleIgnoreGap}
+            onRefreshShifts={handleRefreshShifts}
             onOpenTutorial={() => setIsTutorialManualOpen(true)}
           />
         )}
@@ -1306,6 +1325,7 @@ export const App: React.FC = () => {
             onChangeLocation={setActiveLocation}
             onLogout={handleLogout}
             onSaveEmployee={handleSaveEmployee}
+            onRefreshShifts={handleRefreshShifts}
             onOpenTutorial={() => setIsTutorialManualOpen(true)}
           />
         )}
@@ -1323,17 +1343,23 @@ export const App: React.FC = () => {
             onResetEmployeePin={handleResetEmployeePin}
             onArchiveEmployee={handleArchiveEmployee}
             onDeleteEmployee={handleDeleteEmployee}
+            onRefreshShifts={handleRefreshShifts}
             onOpenTutorial={() => setIsTutorialManualOpen(true)}
             onUpdateSkillsAndHours={(empId, newSkills, newHours) => {
+              let updatedTarget: Employee | null = null;
               setEmployees((prev) =>
                 prev.map((emp) => {
                   if (emp.id === empId) {
                     const updatedRole = computePrimaryRole(newSkills, emp.locationId, emp.id, emp.name);
-                    return { ...emp, skills: newSkills, contractHours: newHours, role: updatedRole };
+                    updatedTarget = { ...emp, skills: newSkills, contractHours: newHours, role: updatedRole };
+                    return updatedTarget;
                   }
                   return emp;
                 })
               );
+              if (updatedTarget) {
+                void saveCloudEmployee(updatedTarget);
+              }
             }}
           />
         )}

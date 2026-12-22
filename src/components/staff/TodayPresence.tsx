@@ -14,6 +14,7 @@ interface TodayPresenceProps {
   onEditShift: (shift: Shift) => void;
   onLogout?: () => void;
   onSaveEmployee?: (emp: Employee) => void;
+  onRefreshShifts?: () => Promise<void> | void;
   onOpenTutorial?: () => void;
 }
 

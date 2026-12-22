@@ -54,6 +54,7 @@ interface StaffPersonnelProps {
     skills: SkillScores,
     contractHours: number
   ) => void;
+  onRefreshShifts?: () => Promise<void> | void;
   onOpenTutorial?: () => void;
 }
 
@@ -69,6 +70,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
   onArchiveEmployee,
   onDeleteEmployee,
   onUpdateSkillsAndHours,
+  onRefreshShifts,
   onOpenTutorial,
 }) => {
   // Sotto-vista unificata: 'staff' (Organico, Anagrafica, Ore Contratto & Competenze) o 'monthly-report' (Report Ore & Export Mese)
@@ -106,9 +108,10 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
   const locationInfo = LOCATIONS.find((l) => l.id === activeLocation);
   const locationName = activeLocation === 'gazzada' ? 'Gazzada Schianno' : 'Varese Centro';
   const locationAddress =
-    activeLocation === 'gazzada'
-      ? 'Viale Gallarate 26, Gazzada Schianno (VA)'
-      : 'Via Carnia 2, Varese (VA)';
+    locationInfo?.address ||
+    (activeLocation === 'gazzada'
+      ? 'Via Gallarate 26, 21045 Gazzada Schianno (VA)'
+      : 'Via Carnia 133, 21100 Varese (VA)');
 
   const gazzadaStaffCount = employees.filter(
     (e) => e.locationId === 'gazzada' && e.isActive !== false && !e.isOwner
@@ -384,6 +387,7 @@ export const StaffPersonnel: React.FC<StaffPersonnelProps> = ({
           vareseStaffCount={vareseStaffCount}
           onLogout={onLogout}
           onSaveEmployee={onSaveEmployee}
+          onRefreshShifts={onRefreshShifts}
           onOpenTutorial={onOpenTutorial}
         />
       </div>

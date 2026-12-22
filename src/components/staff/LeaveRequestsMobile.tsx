@@ -29,6 +29,7 @@ interface LeaveRequestsMobileProps {
   onChangeLocation?: (loc: LocationId) => void;
   onLogout?: () => void;
   onSaveEmployee?: (emp: Employee) => void;
+  onRefreshShifts?: () => Promise<void> | void;
   onOpenTutorial?: () => void;
 }
 
@@ -48,6 +49,7 @@ export const LeaveRequestsMobile: React.FC<LeaveRequestsMobileProps> = ({
   onChangeLocation,
   onLogout,
   onSaveEmployee,
+  onRefreshShifts,
   onOpenTutorial,
 }) => {
   const [requestType, setRequestType] = useState<ShiftRequestType>('leave');
@@ -341,6 +343,7 @@ export const LeaveRequestsMobile: React.FC<LeaveRequestsMobileProps> = ({
         vareseStaffCount={vareseStaffCount}
         onLogout={onLogout}
         onSaveEmployee={onSaveEmployee}
+        onRefreshShifts={onRefreshShifts}
         onOpenTutorial={onOpenTutorial}
       />
 

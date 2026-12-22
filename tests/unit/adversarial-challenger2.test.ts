@@ -51,7 +51,7 @@ describe('Adversarial Challenger 2: Realtime, Swaps & Svuota Turni Oracles', () 
   // =========================================================================
   describe('1. Realtime Batch Flush & Concurrency Stress Test', () => {
     test('1.1: 200 high-frequency burst events (inserts, updates, deletes) NEVER flip draft to published', () => {
-      harness.loginAsManager('vittore@nicoragarden.it', 'NicoraMaster2026!');
+      harness.loginAsManager('vittore@nicoragarden.it', 'admin');
       const loc = 'gazzada';
       const year = 2026;
       const month = 10;
@@ -97,7 +97,7 @@ describe('Adversarial Challenger 2: Realtime, Swaps & Svuota Turni Oracles', () 
     });
 
     test('1.2: Interleaved Realtime events for a published month and a draft month preserve distinct states', () => {
-      harness.loginAsManager('vittore@nicoragarden.it', 'NicoraMaster2026!');
+      harness.loginAsManager('vittore@nicoragarden.it', 'admin');
 
       // September 2026 is published
       harness.generateMonthlyShifts(2026, 9, 'gazzada');
@@ -134,7 +134,7 @@ describe('Adversarial Challenger 2: Realtime, Swaps & Svuota Turni Oracles', () 
     });
 
     test('1.3: Realtime flush never pollutes localStorage published_months map', () => {
-      harness.loginAsManager('vittore@nicoragarden.it', 'NicoraMaster2026!');
+      harness.loginAsManager('vittore@nicoragarden.it', 'admin');
       const shifts = harness.generateMonthlyShifts(2026, 10, 'gazzada');
 
       const initialMap = getPublishedMonthsMap();
@@ -485,7 +485,7 @@ describe('Adversarial Challenger 2: Realtime, Swaps & Svuota Turni Oracles', () 
   // =========================================================================
   describe('3. Svuota Turni Behavior & Boundary Invariants', () => {
     test('3.1: Clearing future shifts preserves 100% of past shifts and historical record intact', () => {
-      harness.loginAsManager('vittore@nicoragarden.it', 'NicoraMaster2026!');
+      harness.loginAsManager('vittore@nicoragarden.it', 'admin');
       const loc = 'gazzada';
       const todayStr = '2026-10-15';
 
@@ -524,7 +524,7 @@ describe('Adversarial Challenger 2: Realtime, Swaps & Svuota Turni Oracles', () 
     });
 
     test('3.2: Clearing entire month wipes month shifts, unpublishes month, and resets draft flag', () => {
-      harness.loginAsManager('vittore@nicoragarden.it', 'NicoraMaster2026!');
+      harness.loginAsManager('vittore@nicoragarden.it', 'admin');
       const loc = 'gazzada';
 
       // Setup 3 months: Sep (past), Oct (target), Nov (future)
@@ -565,7 +565,7 @@ describe('Adversarial Challenger 2: Realtime, Swaps & Svuota Turni Oracles', () 
     });
 
     test('3.3: Clearing all shifts wipes location completely without affecting other locations', () => {
-      harness.loginAsManager('vittore@nicoragarden.it', 'NicoraMaster2026!');
+      harness.loginAsManager('vittore@nicoragarden.it', 'admin');
 
       // Generate for both Gazzada and Varese
       harness.generateMonthlyShifts(2026, 10, 'gazzada');
