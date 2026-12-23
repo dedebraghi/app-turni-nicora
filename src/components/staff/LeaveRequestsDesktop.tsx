@@ -7,6 +7,7 @@ import {
   ArrowLeftRight, 
   CalendarOff, 
   CheckCircle2, 
+  ChevronDown,
   Clock, 
   HeartPulse, 
   Info, 
@@ -45,6 +46,7 @@ export const LeaveRequestsDesktop: React.FC<LeaveRequestsDesktopProps> = ({
   activeLocation,
 }) => {
   const [requestType, setRequestType] = useState<ShiftRequestType>('leave');
+  const [showSwapGuide, setShowSwapGuide] = useState(false);
   
   const myEmployee = currentEmployee || employees.find((e) => e.id === currentEmployeeId);
   const isManagerUser = Boolean(isManagerMode || myEmployee?.isOwner || myEmployee?.isManager);
@@ -591,37 +593,54 @@ export const LeaveRequestsDesktop: React.FC<LeaveRequestsDesktopProps> = ({
 
             {/* Banner esplicativi per tipo */}
             {requestType === 'swap' && (
-              <div className="bg-orange-50/80 border border-orange-200 rounded-xl p-3.5 text-xs text-orange-950 space-y-2.5">
-                <div className="flex items-center gap-2 font-bold text-orange-950">
-                  <Info size={16} className="text-nicora-orange shrink-0" />
-                  <span>Come funziona lo scambio turno (3 passaggi)</span>
-                </div>
-                <ol className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] text-orange-900">
-                  <li className="bg-white/80 border border-orange-200/80 rounded-lg p-2 flex items-start gap-2">
-                    <span className="w-5 h-5 rounded-full bg-nicora-orange text-white font-bold text-[10px] flex items-center justify-center shrink-0">
-                      1
-                    </span>
-                    <span>
-                      <strong>Proponi:</strong> scegli il tuo turno da cedere e il turno del collega che vuoi prendere.
-                    </span>
-                  </li>
-                  <li className="bg-white/80 border border-orange-200/80 rounded-lg p-2 flex items-start gap-2">
-                    <span className="w-5 h-5 rounded-full bg-nicora-orange text-white font-bold text-[10px] flex items-center justify-center shrink-0">
-                      2
-                    </span>
-                    <span>
-                      <strong>Accetta il collega:</strong> il collega riceve la proposta nella sua app e deve confermarla.
-                    </span>
-                  </li>
-                  <li className="bg-white/80 border border-orange-200/80 rounded-lg p-2 flex items-start gap-2">
-                    <span className="w-5 h-5 rounded-full bg-nicora-teal text-white font-bold text-[10px] flex items-center justify-center shrink-0">
-                      3
-                    </span>
-                    <span>
-                      <strong>Approva la Direzione:</strong> solo dopo l&apos;ok del collega passa in Direzione e i turni si invertono sul tabellone.
-                    </span>
-                  </li>
-                </ol>
+              <div className="bg-orange-50/80 border border-orange-200 rounded-xl text-xs text-orange-950 overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setShowSwapGuide((prev) => !prev)}
+                  aria-expanded={showSwapGuide}
+                  className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 font-bold text-orange-950 hover:bg-orange-100/60 transition-colors text-left"
+                >
+                  <span className="flex items-center gap-2">
+                    <Info size={16} className="text-nicora-orange shrink-0" />
+                    <span>Come funziona lo scambio turno (3 passaggi)</span>
+                  </span>
+                  <ChevronDown
+                    size={16}
+                    className={`text-nicora-orange shrink-0 transition-transform duration-200 ${
+                      showSwapGuide ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+                {showSwapGuide && (
+                  <div className="px-3.5 pb-3.5 pt-2.5 border-t border-orange-200/70">
+                    <ol className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] text-orange-900">
+                      <li className="bg-white/80 border border-orange-200/80 rounded-lg p-2 flex items-start gap-2">
+                        <span className="w-5 h-5 rounded-full bg-nicora-orange text-white font-bold text-[10px] flex items-center justify-center shrink-0">
+                          1
+                        </span>
+                        <span>
+                          <strong>Proponi:</strong> scegli il tuo turno da cedere e il turno del collega che vuoi prendere.
+                        </span>
+                      </li>
+                      <li className="bg-white/80 border border-orange-200/80 rounded-lg p-2 flex items-start gap-2">
+                        <span className="w-5 h-5 rounded-full bg-nicora-orange text-white font-bold text-[10px] flex items-center justify-center shrink-0">
+                          2
+                        </span>
+                        <span>
+                          <strong>Accetta il collega:</strong> il collega riceve la proposta nella sua app e deve confermarla.
+                        </span>
+                      </li>
+                      <li className="bg-white/80 border border-orange-200/80 rounded-lg p-2 flex items-start gap-2">
+                        <span className="w-5 h-5 rounded-full bg-nicora-teal text-white font-bold text-[10px] flex items-center justify-center shrink-0">
+                          3
+                        </span>
+                        <span>
+                          <strong>Approva la Direzione:</strong> solo dopo l&apos;ok del collega passa in Direzione e i turni si invertono sul tabellone.
+                        </span>
+                      </li>
+                    </ol>
+                  </div>
+                )}
               </div>
             )}
 
