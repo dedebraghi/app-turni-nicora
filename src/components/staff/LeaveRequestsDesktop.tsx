@@ -18,6 +18,8 @@ import {
   XCircle 
 } from 'lucide-react';
 import { LOCATIONS } from '../../domain/mockData';
+import { RequestCard } from './RequestCard';
+import { partitionRequests } from './requestDisplayUtils';
 
 interface LeaveRequestsDesktopProps {
   currentEmployee?: Employee;
@@ -47,6 +49,10 @@ export const LeaveRequestsDesktop: React.FC<LeaveRequestsDesktopProps> = ({
 }) => {
   const [requestType, setRequestType] = useState<ShiftRequestType>('leave');
   const [showSwapGuide, setShowSwapGuide] = useState(false);
+  const [listFilterSelection, setListFilterSelection] = useState<{
+    location: LocationId;
+    filter: 'active' | 'history';
+  } | null>(null);
   
   const myEmployee = currentEmployee || employees.find((e) => e.id === currentEmployeeId);
   const isManagerUser = Boolean(isManagerMode || myEmployee?.isOwner || myEmployee?.isManager);
@@ -140,6 +146,16 @@ export const LeaveRequestsDesktop: React.FC<LeaveRequestsDesktopProps> = ({
   const visibleRequests = isManagerUser
     ? storeRequests
     : storeRequests.filter((r) => r.requesterId === currentEmployeeId || r.targetEmployeeId === currentEmployeeId);
+  const { active: activeRequests, history: historyRequests } = partitionRequests(visibleRequests);
+  const listFilter: 'active' | 'history' =
+    listFilterSelection && listFilterSelection.location === activeLocation
+      ? listFilterSelection.filter
+      : isManagerUser || activeRequests.length > 0
+      ? 'active'
+      : 'history';
+  const setListFilter = (filter: 'active' | 'history') =>
+    setListFilterSelection({ location: activeLocation, filter });
+  const displayedRequests = listFilter === 'active' ? activeRequests : historyRequests;
   const locationInfo = LOCATIONS.find((l) => l.id === activeLocation);
 
   // Proposte di scambio indirizzate specificamente all'utente loggato
@@ -940,224 +956,133 @@ export const LeaveRequestsDesktop: React.FC<LeaveRequestsDesktopProps> = ({
         )}
 
         {/* Right Column (7 cols or full width if manager): Storico e Approvazione Richieste */}
-        <section className={`${isManagerUser ? 'lg:col-span-1 max-w-4xl mx-auto w-full' : 'lg:col-span-7'} space-y-4`}>
-          {/* Storico Richieste Desktop */}
+        <section className={`${isManagerUser ? 'lg:col-span-1 max-w-3xl mx-auto w-full' : 'lg:col-span-7'} space-y-4`}>
+          {/* Lista Richieste Desktop (Da valutare / In corso | Storico) */}
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-4 flex-wrap">
               <h3 className="font-serif text-base font-semibold text-nicora-title">
                 {isManagerUser
-                  ? `Tutte le richieste — ${locationInfo?.name} (${visibleRequests.length})`
-                  : `Le mie richieste (${visibleRequests.length})`}
+                  ? `Richieste — ${locationInfo?.shortName || locationInfo?.name}`
+                  : 'Le mie richieste'}
               </h3>
-              <span className="text-xs text-neutral-400">
-                {isManagerUser ? 'Archivio e richieste attive' : 'Storico personale'}
-              </span>
+
+              <div
+                role="tablist"
+                aria-label="Filtra richieste"
+                className="bg-nicora-sage-light p-1 rounded-xl border border-nicora-sage-border inline-grid grid-cols-2 gap-1"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={listFilter === 'active'}
+                  onClick={() => setListFilter('active')}
+                  className={`min-h-[36px] px-3.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                    listFilter === 'active'
+                      ? 'bg-white text-nicora-title shadow-subtle'
+                      : 'text-nicora-muted hover:text-nicora-title'
+                  }`}
+                >
+                  <span>{isManagerUser ? 'Da valutare' : 'In corso'}</span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none ${
+                      activeRequests.length > 0 && isManagerUser
+                        ? 'bg-nicora-orange text-white'
+                        : listFilter === 'active'
+                        ? 'bg-nicora-sage-light text-nicora-title'
+                        : 'bg-neutral-200/80 text-neutral-600'
+                    }`}
+                  >
+                    {activeRequests.length}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={listFilter === 'history'}
+                  onClick={() => setListFilter('history')}
+                  className={`min-h-[36px] px-3.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                    listFilter === 'history'
+                      ? 'bg-white text-nicora-title shadow-subtle'
+                      : 'text-nicora-muted hover:text-nicora-title'
+                  }`}
+                >
+                  <span>Storico</span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none ${
+                      listFilter === 'history'
+                        ? 'bg-nicora-sage-light text-nicora-title'
+                        : 'bg-neutral-200/80 text-neutral-600'
+                    }`}
+                  >
+                    {historyRequests.length}
+                  </span>
+                </button>
+              </div>
             </div>
 
             {visibleRequests.length === 0 ? (
-              <div className="bg-white rounded-2xl p-8 text-center text-xs text-neutral-400 border border-dashed border-nicora-sage-border">
+              <div className="bg-white rounded-2xl p-8 text-center text-xs text-nicora-muted border border-dashed border-nicora-sage-border">
                 {isManagerUser
                   ? 'Nessuna richiesta presentata al momento per questa sede.'
                   : 'Non hai ancora presentato alcuna richiesta.'}
               </div>
+            ) : listFilter === 'active' && activeRequests.length === 0 ? (
+              <div className="bg-white rounded-2xl p-8 text-center border border-nicora-sage-border shadow-subtle space-y-2.5">
+                <div className="w-11 h-11 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
+                  <CheckCircle2 size={22} />
+                </div>
+                <p className="font-serif text-base font-semibold text-nicora-title">
+                  Tutto gestito
+                </p>
+                <p className="text-xs text-nicora-muted">
+                  {isManagerUser
+                    ? 'Nessuna richiesta in attesa di valutazione per questa sede.'
+                    : 'Non hai richieste in corso al momento.'}
+                </p>
+                {historyRequests.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setListFilter('history')}
+                    className="inline-flex items-center justify-center text-xs font-bold text-nicora-teal hover:underline pt-1"
+                  >
+                    Vedi storico ({historyRequests.length})
+                  </button>
+                )}
+              </div>
+            ) : displayedRequests.length === 0 ? (
+              <div className="bg-white rounded-2xl p-8 text-center text-xs text-nicora-muted border border-dashed border-nicora-sage-border">
+                Nessuna richiesta archiviata al momento.
+              </div>
             ) : (
               <div className="space-y-3">
-                {visibleRequests.map((req) => {
+                {displayedRequests.map((req) => {
                   const requester = getEmployee(req.requesterId);
                   const target = req.targetEmployeeId ? getEmployee(req.targetEmployeeId) : null;
                   const isMyReq = req.requesterId === currentEmployeeId;
                   const isTargetOfReq = req.targetEmployeeId === currentEmployeeId;
                   const swapInfo = req.type === 'swap' ? getSwapDetails(req) : null;
 
-                  // Definizione badge e stato chiaro a due passaggi
-                  let badgeClass = 'bg-amber-100 text-amber-900 border-amber-200';
-                  let badgeLabel = 'In attesa';
-
-                  if (req.status === 'approved') {
-                    badgeClass = 'bg-emerald-100 text-emerald-800 border-emerald-200';
-                    badgeLabel = 'Approvata';
-                  } else if (req.status === 'rejected') {
-                    badgeClass = 'bg-rose-100 text-rose-800 border-rose-200';
-                    badgeLabel = 'Rifiutata Direzione';
-                  } else if (req.status === 'pending_colleague') {
-                    badgeClass = 'bg-orange-100 text-orange-900 border-orange-200';
-                    badgeLabel = target ? `Attesa ${target.name}` : 'Attesa Collega';
-                  } else if (req.status === 'rejected_colleague') {
-                    badgeClass = 'bg-neutral-200 text-neutral-700 border-neutral-300';
-                    badgeLabel = 'Rifiutata dal Collega';
-                  } else if (req.type === 'swap' && req.status === 'pending') {
-                    badgeClass = 'bg-sky-100 text-sky-800 border-sky-200';
-                    badgeLabel = 'Accettato · Attesa Titolare';
-                  }
-
                   return (
-                    <div
+                    <RequestCard
                       key={req.id}
-                      className={`bg-white rounded-2xl p-5 border shadow-subtle space-y-3 transition-all ${
-                        isMyReq
-                          ? 'border-nicora-orange ring-1 ring-nicora-orange/40'
-                          : isTargetOfReq
-                          ? 'border-sky-300 bg-sky-50/20'
-                          : 'border-nicora-sage-border'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-3 flex-wrap">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-full bg-nicora-teal-light text-nicora-teal flex items-center justify-center font-serif font-bold text-sm">
-                            {requester?.avatar || requester?.name.slice(0, 2).toUpperCase() || 'NC'}
-                          </div>
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="font-serif text-base font-semibold text-neutral-800">
-                                {requester?.name} {isMyReq && '(Tu)'}
-                              </span>
-                              <span className={`text-[10px] px-2.5 py-0.5 rounded-full font-bold uppercase ${
-                                req.type === 'schedule_change'
-                                  ? 'bg-amber-100 text-amber-800'
-                                  : req.type === 'swap'
-                                  ? 'bg-orange-100 text-orange-800'
-                                  : req.type === 'sick'
-                                  ? 'bg-rose-100 text-rose-800'
-                                  : 'bg-neutral-100 text-neutral-700'
-                              }`}>
-                                {req.type === 'swap'
-                                  ? 'Scambio Turno'
-                                  : req.type === 'leave'
-                                  ? 'Ferie / Permesso'
-                                  : req.type === 'sick'
-                                  ? 'Malattia'
-                                  : 'Variazione Orario'}
-                              </span>
-                            </div>
-                            <span className="text-[11px] text-neutral-400">
-                              {req.endDate && req.endDate > req.shiftDate
-                                ? `Periodo: dal ${formatItalianDate(req.shiftDate)} al ${formatItalianDate(req.endDate)} (${countRequestDays(req.shiftDate, req.endDate)} giorni)`
-                                : `Data richiesta: ${formatItalianDate(req.shiftDate)}`}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                          <span className={`text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider border ${badgeClass}`}>
-                            {badgeLabel}
-                          </span>
-                        </div>
-                      </div>
-
-                      {req.type === 'swap' && target && swapInfo && (
-                        <div className="bg-orange-50/60 border border-orange-200/80 rounded-xl p-3 space-y-2 text-xs">
-                          <div className="flex items-center gap-2 text-nicora-orange font-bold">
-                            <ArrowLeftRight size={14} />
-                            <span>
-                              Proposta di scambio tra <strong>{requester?.name}</strong> e <strong>{target.name}</strong> {isTargetOfReq && '(Tu)'}
-                            </span>
-                          </div>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1.5 border-t border-orange-200/60">
-                            <div className="bg-white/80 rounded-lg p-2 border border-orange-100">
-                              <div className="text-[10px] uppercase font-bold text-nicora-teal">
-                                Turno coperto da {target.name}:
-                              </div>
-                              <div className="text-neutral-800 mt-0.5">
-                                <strong>{swapInfo.reqDate}</strong> · Reparto: <strong>{swapInfo.reqDept}</strong> ({swapInfo.reqHours})
-                              </div>
-                            </div>
-                            <div className="bg-white/80 rounded-lg p-2 border border-orange-100">
-                              <div className="text-[10px] uppercase font-bold text-nicora-orange">
-                                Turno coperto da {requester?.name}:
-                              </div>
-                              <div className="text-neutral-800 mt-0.5">
-                                <strong>{swapInfo.targetDate}</strong> · Reparto: <strong>{swapInfo.targetDept}</strong> ({swapInfo.targetHours})
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-
-                      {req.type === 'sick' && req.protocolNumber && (
-                        <p className="text-xs text-rose-800 font-semibold bg-rose-50 p-2 rounded-lg border border-rose-200">
-                          Numero Protocollo Telematico INPS (PUC): <strong>{req.protocolNumber}</strong>
-                        </p>
-                      )}
-
-                      {req.type === 'schedule_change' && (
-                        <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-2.5 flex items-center justify-between text-xs text-neutral-800">
-                          <span className="flex items-center gap-1.5 font-bold">
-                            <Clock size={14} className="text-amber-600" />
-                            <span>Orario concordato richiesto:</span>
-                          </span>
-                          <span className="bg-amber-200 text-amber-950 font-bold px-2 py-0.5 rounded-lg">
-                            {req.requestedStartTime || '09:00'} — {req.requestedEndTime || '18:30'}
-                          </span>
-                        </div>
-                      )}
-
-                      <div className="bg-neutral-50 rounded-xl p-3 text-neutral-700 italic text-xs">
-                        "{req.reason}"
-                      </div>
-
-                      {req.colleagueNote && (
-                        <p className="text-xs text-sky-900 bg-sky-50 p-2.5 rounded-xl border border-sky-200">
-                          <strong>Risposta Collega:</strong> {req.colleagueNote}
-                        </p>
-                      )}
-
-                      {req.managerNote && (
-                        <p className="text-xs text-amber-900 bg-amber-50 p-2.5 rounded-xl border border-amber-200">
-                          <strong>Nota Direzione:</strong> {req.managerNote}
-                        </p>
-                      )}
-
-                      {/* Azioni del Collega o del Manager */}
-                      <div className="flex items-center justify-between text-xs text-neutral-400 pt-2 border-t border-neutral-100 flex-wrap gap-2">
-                        <span>Inviata: {req.createdAt}</span>
-
-                        {/* Se sono il collega bersaglio e la richiesta attende me */}
-                        {isTargetOfReq && req.status === 'pending_colleague' && (
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold text-amber-900 mr-1">
-                              Accetti lo scambio con {requester?.name}?
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => handleAcceptSwap(req.id)}
-                              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs flex items-center gap-1 shadow-sm"
-                            >
-                              <UserCheck size={13} /> Accetta Scambio
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleRejectSwap(req.id)}
-                              className="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold px-3 py-1.5 rounded-xl text-xs flex items-center gap-1"
-                            >
-                              <XCircle size={13} /> Rifiuta
-                            </button>
-                          </div>
-                        )}
-
-                        {/* Se sono il manager e la richiesta è pronta per approvazione finale */}
-                        {isManagerUser && req.status === 'pending' && (
-                          <div className="flex items-center gap-2">
-                            <span className="text-[11px] text-neutral-500 mr-1">
-                              {req.type === 'swap' ? 'Colleghi concordi • Scambia i turni' : 'In attesa Direzione'}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => onUpdateStatus(req.id, 'approved', 'Approvata dalla Direzione')}
-                              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-1 shadow-sm"
-                            >
-                              <CheckCircle2 size={13} /> Approva Richiesta
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => onUpdateStatus(req.id, 'rejected', 'Non conciliabile con presidio')}
-                              className="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-1"
-                            >
-                              <XCircle size={13} /> Rifiuta
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
+                      req={req}
+                      requester={requester}
+                      target={target}
+                      swapInfo={swapInfo}
+                      isMyReq={isMyReq}
+                      isTargetOfReq={isTargetOfReq}
+                      isManagerUser={isManagerUser}
+                      variant="desktop"
+                      onApproveManager={(id) =>
+                        onUpdateStatus(id, 'approved', 'Approvata dalla Direzione')
+                      }
+                      onRejectManager={(id) =>
+                        onUpdateStatus(id, 'rejected', 'Non conciliabile con presidio')
+                      }
+                      onAcceptSwap={handleAcceptSwap}
+                      onRejectSwap={handleRejectSwap}
+                    />
                   );
                 })}
               </div>
