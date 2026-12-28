@@ -11,7 +11,8 @@ export default defineConfig({
       workbox: {
         cleanupOutdatedCaches: true,
         clientsClaim: true,
-        skipWaiting: true
+        skipWaiting: true,
+        globIgnores: ['**/tutorials/**', '**/*.mp4']
       },
       includeAssets: [
         'favicon.svg',

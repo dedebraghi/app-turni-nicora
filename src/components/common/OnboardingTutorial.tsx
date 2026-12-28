@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   CalendarDays,
   Clock,
@@ -6,26 +6,29 @@ import {
   Mail,
   Sparkles,
   UserCheck,
-  ChevronRight,
-  ChevronLeft,
   X,
   CheckCircle2,
   AlertTriangle,
   ArrowRight,
-  Users,
   Contact,
   Shield,
-  Sliders,
   ArrowLeftRight,
-  FileSpreadsheet,
   Cpu,
-  Lock,
   RefreshCw,
   Send,
   HelpCircle,
+  Play,
+  Film,
+  BookOpen,
+  Monitor,
+  Smartphone,
 } from 'lucide-react';
-
-type TutorialNavTab = 'today' | 'my-shifts' | 'planner' | 'requests' | 'personnel';
+import {
+  getChaptersForRole,
+  getTutorialVideoUrl,
+  resolveChapterIndexForTab,
+  type TutorialNavTab,
+} from '../../domain/tutorialCatalog';
 
 interface SlideConfig {
   tabName: string;
@@ -63,14 +66,36 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
   });
 
   const [currentStep, setCurrentStep] = useState(0);
+  const [viewMode, setViewMode] = useState<'video' | 'cards'>('video');
+  const [chapterIndex, setChapterIndex] = useState<number>(() =>
+    resolveChapterIndexForTab(userRole, contextTab)
+  );
+  const [completedChapterIds, setCompletedChapterIds] = useState<string[]>([]);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [videoError, setVideoError] = useState(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
 
-  // Aggiorna visibilità e riparte dalla prima slide quando si apre manualmente o cambia pagina contestuale
+  const chapters = getChaptersForRole(userRole);
+  const safeChapterIndex = Math.min(chapterIndex, Math.max(0, chapters.length - 1));
+  const activeChapter = chapters[safeChapterIndex];
+
+  // Aggiorna visibilità e capitolo iniziale quando si apre manualmente o cambia pagina contestuale
   useEffect(() => {
     if (forceOpen) {
       setCurrentStep(0);
+      setChapterIndex(resolveChapterIndexForTab(userRole, contextTab));
+      setViewMode('video');
+      setVideoError(false);
+      setIsPlaying(false);
       setIsVisible(true);
     }
-  }, [forceOpen, contextTab]);
+  }, [forceOpen, contextTab, userRole]);
+
+  // Gestione cambio capitolo o formato dispositivo: azzera stato play/error
+  useEffect(() => {
+    setIsPlaying(false);
+    setVideoError(false);
+  }, [activeChapter?.id]);
 
   // Gestione Swipe touch per mobile
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
@@ -662,142 +687,347 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
   const activeSlide = slides[safeStep];
   const TabIcon = activeSlide.tabIcon;
   const badgePrefix = activeSlide.badgePrefix ?? (isDesktop ? 'Scheda in alto:' : 'Scheda in basso:');
+  const videoUrl = activeChapter ? getTutorialVideoUrl(activeChapter.id, isDesktop) : '';
+
+  const markCurrentChapterCompleted = () => {
+    if (!activeChapter) return;
+    setCompletedChapterIds((prev) =>
+      prev.includes(activeChapter.id) ? prev : [...prev, activeChapter.id]
+    );
+  };
+
+  const handlePlayVideo = () => {
+    setVideoError(false);
+    const el = videoRef.current;
+    if (!el) return;
+    el.muted = false;
+    el.play()
+      .then(() => setIsPlaying(true))
+      .catch(() => {
+        setIsPlaying(false);
+      });
+  };
+
+  const handleNextChapter = () => {
+    markCurrentChapterCompleted();
+    if (safeChapterIndex < chapters.length - 1) {
+      setChapterIndex(safeChapterIndex + 1);
+    } else {
+      handleDismiss();
+    }
+  };
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4 animate-tutorial-backdrop"
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-sm p-0 sm:p-4 animate-tutorial-backdrop"
+      onTouchStart={viewMode === 'cards' ? handleTouchStart : undefined}
+      onTouchEnd={viewMode === 'cards' ? handleTouchEnd : undefined}
     >
       {/* Sfondo cliccabile per uscire velocemente */}
       <div className="fixed inset-0 -z-10" onClick={handleDismiss} />
 
-      {/* Sheet Container: Bottom Sheet su smartphone, card centrata su desktop con animazione fluida */}
-      <div className={`w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-nicora-sage-border overflow-hidden flex flex-col pb-safe ${
-        isDesktop ? 'animate-tutorial-desktop' : 'animate-tutorial-mobile'
-      }`}>
-        
-        {/* Banner superiore esplicito di Benvenuto & Tutorial */}
+      {/* Sheet Container: Bottom Sheet su smartphone, card centrata su desktop */}
+      <div
+        className={`w-full ${
+          viewMode === 'video' && isDesktop ? 'max-w-3xl' : 'max-w-md'
+        } bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-nicora-sage-border overflow-hidden flex flex-col max-h-[94vh] pb-safe ${
+          isDesktop ? 'animate-tutorial-desktop' : 'animate-tutorial-mobile'
+        }`}
+      >
+        {/* Banner superiore esplicito */}
         <div className="bg-gradient-to-r from-nicora-teal-dark via-nicora-teal to-nicora-teal-dark text-white px-5 py-2.5 flex items-center justify-between shadow-sm">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-emerald-100">
-              {isContextualMode
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-emerald-100 truncate">
+              {viewMode === 'video'
+                ? userRole === 'admin'
+                  ? 'Video Guida • Direzione'
+                  : 'Video Guida • Collaboratori'
+                : isContextualMode
                 ? `Guida Pagina • ${activeSlide.tabName}`
                 : "Benvenuto • Guida Rapida all'App"}
             </span>
           </div>
-          <span className="text-[10px] font-semibold text-white/70">
-            {slides.length > 1
-              ? `Passo ${safeStep + 1} di ${slides.length}`
-              : userRole === 'admin'
-              ? 'Vista Direzione'
-              : 'Vista Collaboratore'}
-          </span>
-        </div>
-
-        {/* Intestazione Sheet con Badge Scheda e Tasto Salta touch-friendly */}
-        <div className="flex items-center justify-between px-5 pt-3.5 pb-2 border-b border-neutral-100 bg-neutral-50/60">
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-nicora-teal-light text-nicora-teal-dark border border-nicora-teal-border/40">
-            <TabIcon size={13} className="text-nicora-teal" />
-            <span className="text-[11px] font-bold tracking-wide">
-              {badgePrefix} &quot;{activeSlide.tabName}&quot;
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-white/80 bg-white/10 px-2 py-0.5 rounded-full">
+              {isDesktop ? <Monitor size={11} /> : <Smartphone size={11} />}
+              <span>{isDesktop ? 'Desktop' : 'Mobile'}</span>
             </span>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleDismiss}
-            className="flex items-center gap-1 text-neutral-500 hover:text-neutral-800 text-xs font-semibold px-2.5 py-1 rounded-lg hover:bg-neutral-100 transition-colors cursor-pointer"
-            aria-label="Chiudi guida"
-          >
-            <span>{isContextualMode ? 'Chiudi' : 'Salta guida'}</span>
-            <X size={14} />
-          </button>
-        </div>
-
-        {/* Area Contenuto Slide con transizione tra passaggi */}
-        <div key={`${contextTab || 'full'}-${safeStep}`} className="px-5 pt-5 pb-3 text-center flex flex-col items-center justify-center animate-slide-swap">
-          {/* Micro-anteprima grafica realistica */}
-          <div className="w-full flex justify-center py-2 mb-3 bg-neutral-50/70 border border-neutral-100 rounded-2xl">
-            {activeSlide.renderGraphic()}
-          </div>
-
-          <h2 className="text-lg sm:text-xl font-bold text-neutral-900 mb-1.5 leading-snug">
-            {activeSlide.title}
-          </h2>
-
-          <p className="text-xs sm:text-sm text-neutral-600 leading-relaxed max-w-xs mx-auto">
-            {activeSlide.description}
-          </p>
-        </div>
-
-        {/* Barra di navigazione inferiore dello Sheet */}
-        <div className="px-5 py-4 bg-neutral-50/90 border-t border-neutral-100 flex items-center justify-between gap-2">
-          {/* Indicatori a pallino o link al tour completo */}
-          <div className="flex items-center gap-2">
-            {slides.length > 1 && (
-              <div className="flex gap-1.5 items-center">
-                {slides.map((_, index) => (
-                  <span
-                    key={index}
-                    className={`h-2 rounded-full transition-all duration-300 ${
-                      index === safeStep
-                        ? 'w-6 bg-nicora-teal'
-                        : 'w-2 bg-neutral-300'
-                    }`}
-                  />
-                ))}
-              </div>
-            )}
-
-            {isContextualMode && onSwitchToFullTour && (
-              <button
-                type="button"
-                onClick={() => {
-                  setCurrentStep(0);
-                  onSwitchToFullTour();
-                }}
-                className="text-[11px] font-semibold text-nicora-teal hover:text-nicora-teal-dark underline underline-offset-2 cursor-pointer"
-              >
-                Vedi tutta la guida
-              </button>
-            )}
-          </div>
-
-          {/* Pulsanti Avanti / Indietro */}
-          <div className="flex items-center gap-2">
-            {safeStep > 0 && (
-              <button
-                type="button"
-                onClick={() => setCurrentStep(safeStep - 1)}
-                className="px-3 py-2 text-xs font-bold text-neutral-600 hover:text-neutral-900 rounded-xl transition-colors cursor-pointer"
-              >
-                Indietro
-              </button>
-            )}
-
             <button
               type="button"
-              onClick={handleNext}
-              className="flex items-center gap-1.5 px-4 py-2.5 bg-nicora-teal hover:bg-nicora-teal-hover active:scale-95 text-white text-xs font-bold rounded-xl shadow-sm transition-transform cursor-pointer"
+              onClick={handleDismiss}
+              className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors cursor-pointer"
+              aria-label="Chiudi guida"
             >
-              <span>
-                {safeStep === slides.length - 1
-                  ? isContextualMode
-                    ? 'Ho capito'
-                    : 'Inizia'
-                  : 'Avanti'}
-              </span>
-              {safeStep === slides.length - 1 ? (
-                <CheckCircle2 size={14} />
-              ) : (
-                <ArrowRight size={14} />
-              )}
+              <X size={14} />
             </button>
           </div>
         </div>
 
+        {/* Selettore Modalità: Video Guida vs Schede Rapide */}
+        <div className="flex items-center justify-between gap-2 px-4 sm:px-5 pt-3 pb-2.5 border-b border-neutral-100 bg-neutral-50/70">
+          <div className="inline-flex p-0.5 bg-neutral-200/70 rounded-xl">
+            <button
+              type="button"
+              onClick={() => setViewMode('video')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                viewMode === 'video'
+                  ? 'bg-nicora-teal-dark text-white shadow-sm'
+                  : 'text-neutral-600 hover:text-neutral-900'
+              }`}
+            >
+              <Film size={12} />
+              <span>Video Guida</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                videoRef.current?.pause();
+                setViewMode('cards');
+              }}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                viewMode === 'cards'
+                  ? 'bg-nicora-teal-dark text-white shadow-sm'
+                  : 'text-neutral-600 hover:text-neutral-900'
+              }`}
+            >
+              <BookOpen size={12} />
+              <span>Schede Rapide</span>
+            </button>
+          </div>
+
+          {viewMode === 'video' && (
+            <div className="flex items-center gap-1.5 overflow-x-auto">
+              {chapters.map((ch, idx) => {
+                const isActive = idx === safeChapterIndex;
+                const isDone = completedChapterIds.includes(ch.id);
+                return (
+                  <button
+                    key={ch.id}
+                    type="button"
+                    onClick={() => setChapterIndex(idx)}
+                    className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer border ${
+                      isActive
+                        ? 'bg-nicora-orange text-white border-nicora-orange shadow-sm'
+                        : isDone
+                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                        : 'bg-white text-neutral-600 border-neutral-200 hover:border-neutral-300'
+                    }`}
+                  >
+                    {isDone && !isActive && <CheckCircle2 size={11} className="text-emerald-600" />}
+                    <span>{idx + 1}. {ch.shortLabel}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {viewMode === 'video' && activeChapter ? (
+          <>
+            <div className="px-4 sm:px-5 pt-3 pb-3 space-y-2.5 overflow-y-auto">
+              <div className="flex items-start justify-between gap-3">
+                <div className="text-left min-w-0">
+                  <h2 className="text-base sm:text-lg font-bold text-neutral-900 leading-snug">
+                    {activeChapter.title}
+                  </h2>
+                  <p className="text-xs text-neutral-600 leading-relaxed mt-0.5">
+                    {activeChapter.description}
+                  </p>
+                </div>
+                <span className="text-[10px] font-bold text-nicora-teal bg-nicora-teal-light border border-nicora-teal-border/40 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 mt-0.5">
+                  {activeChapter.durationHint}
+                </span>
+              </div>
+
+              {/* Player Video Adattivo (Desktop 16:9 / Mobile 9:16) */}
+              <div
+                className={`relative mx-auto overflow-hidden rounded-2xl bg-nicora-teal-dark border border-nicora-teal-border/30 shadow-md ${
+                  isDesktop
+                    ? 'w-full aspect-video max-h-[56vh]'
+                    : 'w-full max-w-[270px] aspect-[9/16] max-h-[54vh]'
+                }`}
+              >
+                <video
+                  ref={videoRef}
+                  key={videoUrl}
+                  src={videoUrl}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  onPlay={() => setIsPlaying(true)}
+                  onPause={() => setIsPlaying(false)}
+                  onEnded={() => {
+                    setIsPlaying(false);
+                    markCurrentChapterCompleted();
+                  }}
+                  onError={() => {
+                    setVideoError(true);
+                    setIsPlaying(false);
+                  }}
+                  className="w-full h-full object-contain bg-nicora-teal-dark"
+                />
+
+                {!isPlaying && !videoError && (
+                  <button
+                    type="button"
+                    onClick={handlePlayVideo}
+                    aria-label="Riproduci video tutorial"
+                    className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/30 hover:bg-black/40 transition-colors cursor-pointer"
+                  >
+                    <span className="w-14 h-14 rounded-full bg-nicora-orange text-white flex items-center justify-center shadow-lg transition-transform hover:scale-105 active:scale-95">
+                      <Play size={24} className="ml-0.5" fill="currentColor" />
+                    </span>
+                    <span className="text-xs font-bold text-white bg-black/55 px-3 py-1 rounded-full">
+                      Avvia video con audio
+                    </span>
+                  </button>
+                )}
+
+                {videoError && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-nicora-teal-dark text-white p-4 text-center">
+                    <Film size={24} className="text-nicora-orange-light" />
+                    <p className="text-xs font-semibold">
+                      Video non disponibile offline in questo momento.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setViewMode('cards')}
+                      className="text-xs font-bold bg-nicora-orange hover:bg-nicora-orange-hover text-white px-3.5 py-2 rounded-xl cursor-pointer"
+                    >
+                      Apri Schede Rapide
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Footer Video */}
+            <div className="px-5 py-3.5 bg-neutral-50/90 border-t border-neutral-100 flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={handleDismiss}
+                className="text-xs font-semibold text-neutral-500 hover:text-neutral-800 px-2.5 py-1.5 rounded-lg hover:bg-neutral-100 cursor-pointer"
+              >
+                Chiudi
+              </button>
+
+              <button
+                type="button"
+                onClick={handleNextChapter}
+                className="flex items-center gap-1.5 px-4 py-2.5 bg-nicora-teal hover:bg-nicora-teal-hover active:scale-95 text-white text-xs font-bold rounded-xl shadow-sm transition-transform cursor-pointer"
+              >
+                <span>
+                  {safeChapterIndex < chapters.length - 1
+                    ? 'Prossimo video'
+                    : "Inizia a usare l'app"}
+                </span>
+                {safeChapterIndex < chapters.length - 1 ? (
+                  <ArrowRight size={14} />
+                ) : (
+                  <CheckCircle2 size={14} />
+                )}
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            {/* Intestazione Scheda Rapida con Badge Scheda */}
+            <div className="flex items-center justify-between px-5 pt-3 pb-2 border-b border-neutral-100 bg-neutral-50/50">
+              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-nicora-teal-light text-nicora-teal-dark border border-nicora-teal-border/40">
+                <TabIcon size={13} className="text-nicora-teal" />
+                <span className="text-[11px] font-bold tracking-wide">
+                  {badgePrefix} &quot;{activeSlide.tabName}&quot;
+                </span>
+              </div>
+              <span className="text-[10px] font-semibold text-neutral-500">
+                {slides.length > 1 ? `Passo ${safeStep + 1} di ${slides.length}` : 'Scheda pagina'}
+              </span>
+            </div>
+
+            {/* Area Contenuto Slide */}
+            <div
+              key={`${contextTab || 'full'}-${safeStep}`}
+              className="px-5 pt-5 pb-3 text-center flex flex-col items-center justify-center overflow-y-auto animate-slide-swap"
+            >
+              <div className="w-full flex justify-center py-2 mb-3 bg-neutral-50/70 border border-neutral-100 rounded-2xl">
+                {activeSlide.renderGraphic()}
+              </div>
+
+              <h2 className="text-lg sm:text-xl font-bold text-neutral-900 mb-1.5 leading-snug">
+                {activeSlide.title}
+              </h2>
+
+              <p className="text-xs sm:text-sm text-neutral-600 leading-relaxed max-w-xs mx-auto">
+                {activeSlide.description}
+              </p>
+            </div>
+
+            {/* Barra di navigazione inferiore Schede */}
+            <div className="px-5 py-4 bg-neutral-50/90 border-t border-neutral-100 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                {slides.length > 1 && (
+                  <div className="flex gap-1.5 items-center">
+                    {slides.map((_, index) => (
+                      <span
+                        key={index}
+                        className={`h-2 rounded-full transition-all duration-300 ${
+                          index === safeStep
+                            ? 'w-6 bg-nicora-teal'
+                            : 'w-2 bg-neutral-300'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                )}
+
+                {isContextualMode && onSwitchToFullTour && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCurrentStep(0);
+                      onSwitchToFullTour();
+                    }}
+                    className="text-[11px] font-semibold text-nicora-teal hover:text-nicora-teal-dark underline underline-offset-2 cursor-pointer"
+                  >
+                    Vedi tutta la guida
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                {safeStep > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setCurrentStep(safeStep - 1)}
+                    className="px-3 py-2 text-xs font-bold text-neutral-600 hover:text-neutral-900 rounded-xl transition-colors cursor-pointer"
+                  >
+                    Indietro
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleNext}
+                  className="flex items-center gap-1.5 px-4 py-2.5 bg-nicora-teal hover:bg-nicora-teal-hover active:scale-95 text-white text-xs font-bold rounded-xl shadow-sm transition-transform cursor-pointer"
+                >
+                  <span>
+                    {safeStep === slides.length - 1
+                      ? isContextualMode
+                        ? 'Ho capito'
+                        : 'Inizia'
+                      : 'Avanti'}
+                  </span>
+                  {safeStep === slides.length - 1 ? (
+                    <CheckCircle2 size={14} />
+                  ) : (
+                    <ArrowRight size={14} />
+                  )}
+                </button>
+              </div>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

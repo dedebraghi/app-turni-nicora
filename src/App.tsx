@@ -72,7 +72,7 @@ import {
   verifyManagerSessionToken,
   changeCloudEmployeePin,
 } from './services/supabaseService';
-import { unpublishCloudMonth, unpublishCloudLocation } from './services/supabaseClient';
+import { isSupabaseConfigured, unpublishCloudMonth, unpublishCloudLocation } from './services/supabaseClient';
 
 export const App: React.FC = () => {
   // Sede attiva (Gazzada o Varese)
@@ -172,8 +172,10 @@ export const App: React.FC = () => {
             if (cloudShifts && cloudShifts.length > 0) setShifts(cloudShifts.filter((s) => s.employeeId !== 'emp-gz-4'));
             setRequests(cloudReqs || []);
           }
-          // Sincronizza lo stato di pubblicazione dal cloud in modo autorevole
-          syncPublishedMonthsFromCloud(cloudPubMonths);
+          // Sincronizza lo stato di pubblicazione dal cloud in modo autorevole (solo quando Supabase è attivo)
+          if (isSupabaseConfigured) {
+            syncPublishedMonthsFromCloud(cloudPubMonths);
+          }
           if (cloudIgnoredGaps && cloudIgnoredGaps.length > 0) {
             const merged = Array.from(new Set([...getIgnoredGapIds(), ...cloudIgnoredGaps]));
             saveIgnoredGapIds(merged);
