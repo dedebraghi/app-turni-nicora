@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { LOCATIONS } from '../../domain/mockData';
 import { RequestCard } from './RequestCard';
+import { RejectRequestModal } from './RejectRequestModal';
 import { partitionRequests } from './requestDisplayUtils';
 
 interface LeaveRequestsDesktopProps {
@@ -49,6 +50,7 @@ export const LeaveRequestsDesktop: React.FC<LeaveRequestsDesktopProps> = ({
 }) => {
   const [requestType, setRequestType] = useState<ShiftRequestType>('leave');
   const [showSwapGuide, setShowSwapGuide] = useState(false);
+  const [rejectingRequest, setRejectingRequest] = useState<ShiftRequest | null>(null);
   const [listFilterSelection, setListFilterSelection] = useState<{
     location: LocationId;
     filter: 'active' | 'history';
@@ -1077,9 +1079,7 @@ export const LeaveRequestsDesktop: React.FC<LeaveRequestsDesktopProps> = ({
                       onApproveManager={(id) =>
                         onUpdateStatus(id, 'approved', 'Approvata dalla Direzione')
                       }
-                      onRejectManager={(id) =>
-                        onUpdateStatus(id, 'rejected', 'Non conciliabile con presidio')
-                      }
+                      onRejectManager={() => setRejectingRequest(req)}
                       onAcceptSwap={handleAcceptSwap}
                       onRejectSwap={handleRejectSwap}
                     />
@@ -1091,6 +1091,20 @@ export const LeaveRequestsDesktop: React.FC<LeaveRequestsDesktopProps> = ({
         </section>
 
       </div>
+
+      <RejectRequestModal
+        isOpen={Boolean(rejectingRequest)}
+        requesterName={
+          rejectingRequest ? getEmployee(rejectingRequest.requesterId)?.name || 'Collaboratore' : ''
+        }
+        requestType={rejectingRequest?.type || 'leave'}
+        onCancel={() => setRejectingRequest(null)}
+        onConfirm={(note) => {
+          if (!rejectingRequest) return;
+          onUpdateStatus(rejectingRequest.id, 'rejected', note);
+          setRejectingRequest(null);
+        }}
+      />
 
     </div>
   );

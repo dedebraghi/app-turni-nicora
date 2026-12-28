@@ -78,6 +78,8 @@ interface MobileDayViewProps {
   onIgnoreGap?: (gapId: string) => void;
   onRefreshShifts?: () => Promise<void> | void;
   onOpenTutorial?: () => void;
+  pendingRequestsCount?: number;
+  onOpenRequests?: () => void;
 }
 
 // Icone e temi per reparto unificati dal token botanico condiviso
@@ -131,6 +133,8 @@ export const MobileDayView: React.FC<MobileDayViewProps> = ({
   onIgnoreGap: propOnIgnoreGap,
   onRefreshShifts,
   onOpenTutorial,
+  pendingRequestsCount = 0,
+  onOpenRequests,
 }) => {
   const [selectedDeptFilter, setSelectedDeptFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -334,6 +338,36 @@ export const MobileDayView: React.FC<MobileDayViewProps> = ({
 
       {/* 2. CORPO PRINCIPALE (padding coerente con header 1 riga + floating dock) */}
       <div className="pt-[calc(4.25rem+env(safe-area-inset-top,0px))] px-3.5 pb-[calc(6.75rem+env(safe-area-inset-bottom,0px))] space-y-3.5">
+
+        {/* --- AVVISO COMPATTO RICHIESTE IN SOSPESO (Mobile Admin -> apre scheda Richieste) --- */}
+        {isManagerMode && pendingRequestsCount > 0 && onOpenRequests && (
+          <button
+            type="button"
+            data-testid="pending-requests-banner"
+            onClick={onOpenRequests}
+            className="w-full bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300/90 rounded-2xl p-3 flex items-center justify-between gap-2.5 shadow-clean active:scale-[0.99] transition-all text-left touch-manipulation"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="w-7 h-7 rounded-full bg-nicora-orange text-white flex items-center justify-center text-xs font-bold shadow-sm shrink-0">
+                {pendingRequestsCount}
+              </span>
+              <div className="min-w-0">
+                <span className="block text-xs font-bold text-amber-950 truncate">
+                  {pendingRequestsCount === 1
+                    ? '1 richiesta in sospeso'
+                    : `${pendingRequestsCount} richieste in sospeso`}
+                </span>
+                <span className="block text-[11px] text-amber-800 truncate">
+                  Apri Richieste &amp; Ferie per gestirle
+                </span>
+              </div>
+            </div>
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white/90 border border-amber-200 text-[11px] font-bold text-nicora-orange shrink-0">
+              <span>Gestisci</span>
+              <ArrowRight size={12} />
+            </span>
+          </button>
+        )}
         
         {/* --- SCHEDA SEDE & SELETTORE PERIODO (Ispirata a Stitch) --- */}
         <div className="flex flex-col bg-white rounded-2xl p-3.5 border border-nicora-sage-border shadow-clean space-y-2.5">
@@ -418,7 +452,10 @@ export const MobileDayView: React.FC<MobileDayViewProps> = ({
         <>
         {/* --- BANNER BOZZA NON PUBBLICATA (Mobile Admin) --- */}
         {isManagerMode && hasUnpublishedDraftInView && onPublishMonth && (
-          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 flex items-center justify-between gap-2 shadow-subtle">
+          <div
+            data-testid="draft-banner"
+            className="bg-amber-50 border border-amber-200 rounded-2xl p-3 flex items-center justify-between gap-2 shadow-subtle"
+          >
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-7 h-7 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0">
                 <Clock size={15} />
@@ -481,6 +518,7 @@ export const MobileDayView: React.FC<MobileDayViewProps> = ({
         {/* --- BANNER ALLERTA CRITICITÀ SETTIMANALE (solo admin) --- */}
         {isManagerMode && activeGaps.length > 0 && currentGap && (
           <div
+            data-testid="coverage-alert-banner"
             className={`border rounded-2xl p-3.5 shadow-sm space-y-2.5 relative overflow-hidden animate-in fade-in ${
               currentGap.severity === 'critical'
                 ? 'bg-[#ffdad6]/40 border-[#f5c2bc]/70'
@@ -799,6 +837,7 @@ export const MobileDayView: React.FC<MobileDayViewProps> = ({
               return (
                 <div
                   key={emp.id}
+                  data-testid="mobile-shift-card"
                   onClick={() => {
                     if (isManagerMode && shift) {
                       onEditShift(shift);

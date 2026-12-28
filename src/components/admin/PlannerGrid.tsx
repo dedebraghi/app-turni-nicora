@@ -79,6 +79,7 @@ interface PlannerGridProps {
   onIgnoreGap?: (gapId: string) => void;
   onRefreshShifts?: () => Promise<void> | void;
   onOpenTutorial?: () => void;
+  onOpenRequests?: () => void;
 }
 
 export const PlannerGrid: React.FC<PlannerGridProps> = ({
@@ -108,6 +109,7 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
   onIgnoreGap: propOnIgnoreGap,
   onRefreshShifts,
   onOpenTutorial,
+  onOpenRequests,
 }) => {
   const [weekOffset, setWeekOffset] = useState<number>(0);
   const [searchQuery, setSearchQuery] = useState('');
@@ -475,7 +477,10 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
 
         {/* Banner Bozza Mensile in Elaborazione (solo admin) */}
         {isManagerMode && hasUnpublishedDraftInView && onPublishMonth && (
-          <div className="bg-amber-50/90 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-subtle">
+          <div
+            data-testid="draft-banner"
+            className="bg-amber-50/90 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-subtle"
+          >
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-subtle">
                 <Clock size={18} />
@@ -561,6 +566,7 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
 
           return (
             <div
+              data-testid="coverage-alert-banner"
               className={`border rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in fade-in shadow-sm ${
                 currentGap.severity === 'critical'
                   ? 'bg-[#ffdad6]/40 border-[#f5c2bc]/70 text-neutral-900'
@@ -713,6 +719,12 @@ export const PlannerGrid: React.FC<PlannerGridProps> = ({
             onIgnoreGap={handleIgnoreGap}
             onRefreshShifts={onRefreshShifts}
             onOpenTutorial={onOpenTutorial}
+            pendingRequestsCount={
+              requests
+                ? requests.filter((r) => r.locationId === location.id && r.status === 'pending').length
+                : 0
+            }
+            onOpenRequests={onOpenRequests}
           />
         </div>
       )}

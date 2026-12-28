@@ -49,7 +49,10 @@ export const PendingRequestsBanner: React.FC<PendingRequestsBannerProps> = ({
   const targetHours = `${liveTargetShift?.startTime || currentReq.targetStartTime || '08:30'} - ${liveTargetShift?.endTime || currentReq.targetEndTime || '17:00'}`;
 
   return (
-    <div className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300/80 rounded-2xl p-3 sm:p-4 shadow-clean animate-in slide-in-from-top duration-200">
+    <div
+      data-testid="pending-requests-banner"
+      className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300/80 rounded-2xl p-3 sm:p-4 shadow-clean animate-in slide-in-from-top duration-200"
+    >
       
       {/* Header Banner */}
       <div className="flex items-center justify-between pb-2 border-b border-amber-200/60">

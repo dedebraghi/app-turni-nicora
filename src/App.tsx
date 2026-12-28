@@ -1423,6 +1423,7 @@ export const App: React.FC = () => {
             onIgnoreGap={handleIgnoreGap}
             onRefreshShifts={handleRefreshShifts}
             onOpenTutorial={handleOpenFullTutorial}
+            onOpenRequests={() => setActiveTab('requests')}
           />
         )}
 

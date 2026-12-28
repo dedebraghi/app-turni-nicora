@@ -46,9 +46,9 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
     id: 'admin-2',
     role: 'admin',
     shortLabel: 'Richieste e Report',
-    title: 'Richieste, Emergenze, Personale e Report',
+    title: 'Richieste, Sostituzioni, Personale e Report',
     description:
-      'Valutazione ferie e scambi, sostituzioni di emergenza per reparto, gestione competenze e Reset PIN, export Excel e stampa paghe.',
+      'Avviso richieste sul Tabellone, approvazione o rifiuto con nota in Richieste & Ferie, sostituzione rapida reparti scoperti, competenze, Reset PIN e Report Ore.',
     durationHint: '~1 min',
     tabs: ['requests', 'personnel'],
   },
