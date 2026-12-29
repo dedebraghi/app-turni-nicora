@@ -24,9 +24,12 @@ import {
   Smartphone,
 } from 'lucide-react';
 import {
-  getChaptersForRole,
+  formatTimestamp,
+  getGuideForRole,
   getTutorialVideoUrl,
+  resolveActiveChapterIndex,
   resolveChapterIndexForTab,
+  resolveStartTimeForTab,
   type TutorialNavTab,
 } from '../../domain/tutorialCatalog';
 
@@ -44,6 +47,7 @@ interface OnboardingTutorialProps {
   userRole: 'admin' | 'staff';
   userId?: string;
   forceOpen?: boolean;
+  suppressAutoOpen?: boolean;
   contextTab?: TutorialNavTab | null;
   onSwitchToFullTour?: () => void;
   onClose?: () => void;
@@ -53,6 +57,7 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
   userRole,
   userId = 'default',
   forceOpen = false,
+  suppressAutoOpen = false,
   contextTab = null,
   onSwitchToFullTour,
   onClose,
@@ -61,6 +66,7 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
 
   const [isVisible, setIsVisible] = useState<boolean>(() => {
     if (forceOpen) return true;
+    if (suppressAutoOpen) return false;
     if (typeof window === 'undefined') return false;
     return !localStorage.getItem(storageKey);
   });
@@ -70,32 +76,61 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
   const [chapterIndex, setChapterIndex] = useState<number>(() =>
     resolveChapterIndexForTab(userRole, contextTab)
   );
-  const [completedChapterIds, setCompletedChapterIds] = useState<string[]>([]);
+  const [pendingSeekSec, setPendingSeekSec] = useState<number | null>(() =>
+    resolveStartTimeForTab(userRole, contextTab)
+  );
+  const [hasCompletedVideo, setHasCompletedVideo] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [videoError, setVideoError] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
-  const chapters = getChaptersForRole(userRole);
+  const guide = getGuideForRole(userRole);
+  const chapters = guide.chapters;
   const safeChapterIndex = Math.min(chapterIndex, Math.max(0, chapters.length - 1));
   const activeChapter = chapters[safeChapterIndex];
 
-  // Aggiorna visibilità e capitolo iniziale quando si apre manualmente o cambia pagina contestuale
+  // Auto-apertura post-login (aspetta che ForcePinChangeModal si chiuda per i nuovi collaboratori)
   useEffect(() => {
-    if (forceOpen) {
-      setCurrentStep(0);
-      setChapterIndex(resolveChapterIndexForTab(userRole, contextTab));
+    if (forceOpen) return;
+    if (suppressAutoOpen) {
+      setIsVisible(false);
+      return;
+    }
+    if (typeof window === 'undefined') return;
+    if (!localStorage.getItem(storageKey)) {
+      setChapterIndex(0);
+      setPendingSeekSec(0);
       setViewMode('video');
       setVideoError(false);
       setIsPlaying(false);
       setIsVisible(true);
     }
-  }, [forceOpen, contextTab, userRole]);
+  }, [suppressAutoOpen, forceOpen, storageKey]);
 
-  // Gestione cambio capitolo o formato dispositivo: azzera stato play/error
+  // Aggiorna visibilità e minutaggio iniziale quando si apre manualmente o da ? su una pagina specifica
   useEffect(() => {
-    setIsPlaying(false);
-    setVideoError(false);
-  }, [activeChapter?.id]);
+    if (forceOpen) {
+      const targetIdx = resolveChapterIndexForTab(userRole, contextTab);
+      const targetSec = resolveStartTimeForTab(userRole, contextTab);
+      setCurrentStep(0);
+      setChapterIndex(targetIdx);
+      setPendingSeekSec(targetSec);
+      setViewMode('video');
+      setVideoError(false);
+      setIsPlaying(false);
+      setIsVisible(true);
+
+      const el = videoRef.current;
+      if (el && el.readyState >= 1) {
+        try {
+          el.currentTime = targetSec;
+          setPendingSeekSec(null);
+        } catch {
+          // wait for onLoadedMetadata
+        }
+      }
+    }
+  }, [forceOpen, contextTab, userRole]);
 
   // Gestione Swipe touch per mobile
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
@@ -687,34 +722,56 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
   const activeSlide = slides[safeStep];
   const TabIcon = activeSlide.tabIcon;
   const badgePrefix = activeSlide.badgePrefix ?? (isDesktop ? 'Scheda in alto:' : 'Scheda in basso:');
-  const videoUrl = activeChapter ? getTutorialVideoUrl(activeChapter.id, isDesktop) : '';
+  const videoUrl = getTutorialVideoUrl(userRole, isDesktop);
 
-  const markCurrentChapterCompleted = () => {
-    if (!activeChapter) return;
-    setCompletedChapterIds((prev) =>
-      prev.includes(activeChapter.id) ? prev : [...prev, activeChapter.id]
-    );
+  const seekAndOptionallyPlay = (targetSec: number, autoPlay: boolean) => {
+    setVideoError(false);
+    const el = videoRef.current;
+    if (!el) {
+      setPendingSeekSec(targetSec);
+      return;
+    }
+    try {
+      if (el.readyState >= 1) {
+        el.currentTime = targetSec;
+        setPendingSeekSec(null);
+      } else {
+        setPendingSeekSec(targetSec);
+      }
+    } catch {
+      setPendingSeekSec(targetSec);
+    }
+    if (autoPlay) {
+      el.muted = false;
+      el.play()
+        .then(() => setIsPlaying(true))
+        .catch(() => setIsPlaying(false));
+    }
   };
 
   const handlePlayVideo = () => {
-    setVideoError(false);
+    const startAt = pendingSeekSec ?? (activeChapter?.startSec ?? 0);
     const el = videoRef.current;
     if (!el) return;
+    if (pendingSeekSec !== null && el.readyState >= 1) {
+      try {
+        el.currentTime = startAt;
+        setPendingSeekSec(null);
+      } catch {
+        // ignore
+      }
+    }
     el.muted = false;
     el.play()
       .then(() => setIsPlaying(true))
-      .catch(() => {
-        setIsPlaying(false);
-      });
+      .catch(() => setIsPlaying(false));
   };
 
-  const handleNextChapter = () => {
-    markCurrentChapterCompleted();
-    if (safeChapterIndex < chapters.length - 1) {
-      setChapterIndex(safeChapterIndex + 1);
-    } else {
-      handleDismiss();
-    }
+  const handleJumpToChapter = (idx: number) => {
+    const target = chapters[idx];
+    if (!target) return;
+    setChapterIndex(idx);
+    seekAndOptionallyPlay(target.startSec, true);
   };
 
   return (
@@ -765,57 +822,64 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
         </div>
 
         {/* Selettore Modalità: Video Guida vs Schede Rapide */}
-        <div className="flex items-center justify-between gap-2 px-4 sm:px-5 pt-3 pb-2.5 border-b border-neutral-100 bg-neutral-50/70">
-          <div className="inline-flex p-0.5 bg-neutral-200/70 rounded-xl">
-            <button
-              type="button"
-              onClick={() => setViewMode('video')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
-                viewMode === 'video'
-                  ? 'bg-nicora-teal-dark text-white shadow-sm'
-                  : 'text-neutral-600 hover:text-neutral-900'
-              }`}
-            >
-              <Film size={12} />
-              <span>Video Guida</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                videoRef.current?.pause();
-                setViewMode('cards');
-              }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
-                viewMode === 'cards'
-                  ? 'bg-nicora-teal-dark text-white shadow-sm'
-                  : 'text-neutral-600 hover:text-neutral-900'
-              }`}
-            >
-              <BookOpen size={12} />
-              <span>Schede Rapide</span>
-            </button>
+        <div className="flex flex-col gap-2 px-4 sm:px-5 pt-3 pb-2.5 border-b border-neutral-100 bg-neutral-50/70">
+          <div className="flex items-center justify-between gap-2">
+            <div className="inline-flex p-0.5 bg-neutral-200/70 rounded-xl">
+              <button
+                type="button"
+                onClick={() => setViewMode('video')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                  viewMode === 'video'
+                    ? 'bg-nicora-teal-dark text-white shadow-sm'
+                    : 'text-neutral-600 hover:text-neutral-900'
+                }`}
+              >
+                <Film size={12} />
+                <span>Video Guida</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  videoRef.current?.pause();
+                  setViewMode('cards');
+                }}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                  viewMode === 'cards'
+                    ? 'bg-nicora-teal-dark text-white shadow-sm'
+                    : 'text-neutral-600 hover:text-neutral-900'
+                }`}
+              >
+                <BookOpen size={12} />
+                <span>Schede Rapide</span>
+              </button>
+            </div>
+
+            {viewMode === 'video' && (
+              <span className="text-[10px] font-bold text-nicora-teal bg-nicora-teal-light border border-nicora-teal-border/40 px-2.5 py-1 rounded-full whitespace-nowrap shrink-0">
+                Durata {guide.durationHint}
+              </span>
+            )}
           </div>
 
           {viewMode === 'video' && (
-            <div className="flex items-center gap-1.5 overflow-x-auto">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
               {chapters.map((ch, idx) => {
                 const isActive = idx === safeChapterIndex;
-                const isDone = completedChapterIds.includes(ch.id);
                 return (
                   <button
                     key={ch.id}
                     type="button"
-                    onClick={() => setChapterIndex(idx)}
-                    className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer border ${
+                    onClick={() => handleJumpToChapter(idx)}
+                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer border ${
                       isActive
                         ? 'bg-nicora-orange text-white border-nicora-orange shadow-sm'
-                        : isDone
-                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                         : 'bg-white text-neutral-600 border-neutral-200 hover:border-neutral-300'
                     }`}
                   >
-                    {isDone && !isActive && <CheckCircle2 size={11} className="text-emerald-600" />}
-                    <span>{idx + 1}. {ch.shortLabel}</span>
+                    <span className={`text-[10px] font-semibold ${isActive ? 'text-white/90' : 'text-neutral-400'}`}>
+                      {formatTimestamp(ch.startSec)}
+                    </span>
+                    <span>{ch.shortLabel}</span>
                   </button>
                 );
               })}
@@ -835,17 +899,23 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
                     {activeChapter.description}
                   </p>
                 </div>
-                <span className="text-[10px] font-bold text-nicora-teal bg-nicora-teal-light border border-nicora-teal-border/40 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 mt-0.5">
-                  {activeChapter.durationHint}
-                </span>
+                {safeChapterIndex > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => handleJumpToChapter(0)}
+                    className="text-[11px] font-bold text-nicora-teal hover:underline whitespace-nowrap shrink-0 mt-0.5 cursor-pointer"
+                  >
+                    Dall&apos;inizio
+                  </button>
+                )}
               </div>
 
-              {/* Player Video Adattivo (Desktop 16:9 / Mobile 9:16) */}
+              {/* Player Video Unico Adattivo (Desktop 16:9 / Mobile 9:16) con salto al minutaggio esatto */}
               <div
                 className={`relative mx-auto overflow-hidden rounded-2xl bg-nicora-teal-dark border border-nicora-teal-border/30 shadow-md ${
                   isDesktop
-                    ? 'w-full aspect-video max-h-[56vh]'
-                    : 'w-full max-w-[270px] aspect-[9/16] max-h-[54vh]'
+                    ? 'w-full aspect-video max-h-[54vh]'
+                    : 'w-full max-w-[260px] aspect-[9/16] max-h-[50vh]'
                 }`}
               >
                 <video
@@ -855,11 +925,27 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
                   controls
                   playsInline
                   preload="metadata"
+                  onLoadedMetadata={(e) => {
+                    if (pendingSeekSec !== null && pendingSeekSec > 0) {
+                      try {
+                        e.currentTarget.currentTime = pendingSeekSec;
+                      } catch {
+                        // ignore
+                      }
+                    }
+                    setPendingSeekSec(null);
+                  }}
+                  onTimeUpdate={(e) => {
+                    const liveIdx = resolveActiveChapterIndex(userRole, e.currentTarget.currentTime);
+                    if (liveIdx !== chapterIndex) {
+                      setChapterIndex(liveIdx);
+                    }
+                  }}
                   onPlay={() => setIsPlaying(true)}
                   onPause={() => setIsPlaying(false)}
                   onEnded={() => {
                     setIsPlaying(false);
-                    markCurrentChapterCompleted();
+                    setHasCompletedVideo(true);
                   }}
                   onError={() => {
                     setVideoError(true);
@@ -879,7 +965,9 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
                       <Play size={24} className="ml-0.5" fill="currentColor" />
                     </span>
                     <span className="text-xs font-bold text-white bg-black/55 px-3 py-1 rounded-full">
-                      Avvia video con audio
+                      {safeChapterIndex > 0
+                        ? `Avvia da ${activeChapter.shortLabel} (${formatTimestamp(activeChapter.startSec)})`
+                        : 'Avvia video con audio'}
                     </span>
                   </button>
                 )}
@@ -909,24 +997,16 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
                 onClick={handleDismiss}
                 className="text-xs font-semibold text-neutral-500 hover:text-neutral-800 px-2.5 py-1.5 rounded-lg hover:bg-neutral-100 cursor-pointer"
               >
-                Chiudi
+                {hasCompletedVideo ? 'Chiudi' : 'Salta per ora'}
               </button>
 
               <button
                 type="button"
-                onClick={handleNextChapter}
+                onClick={handleDismiss}
                 className="flex items-center gap-1.5 px-4 py-2.5 bg-nicora-teal hover:bg-nicora-teal-hover active:scale-95 text-white text-xs font-bold rounded-xl shadow-sm transition-transform cursor-pointer"
               >
-                <span>
-                  {safeChapterIndex < chapters.length - 1
-                    ? 'Prossimo video'
-                    : "Inizia a usare l'app"}
-                </span>
-                {safeChapterIndex < chapters.length - 1 ? (
-                  <ArrowRight size={14} />
-                ) : (
-                  <CheckCircle2 size={14} />
-                )}
+                <span>Inizia a usare l&apos;app</span>
+                <CheckCircle2 size={14} />
               </button>
             </div>
           </>

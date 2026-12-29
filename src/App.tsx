@@ -1268,11 +1268,14 @@ export const App: React.FC = () => {
         return isMonthPublished(s.locationId, y, m);
       });
 
+  const needsForcePinChange =
+    !currentEmployee.isOwner &&
+    !currentEmployee.hasCustomPin &&
+    isProvisionalPin(currentEmployee.password);
+
   return (
     <div className="min-h-screen bg-nicora-bg text-nicora-text flex flex-col antialiased">
-      {!currentEmployee.isOwner &&
-        !currentEmployee.hasCustomPin &&
-        isProvisionalPin(currentEmployee.password) && (
+      {needsForcePinChange && (
           <ForcePinChangeModal
             employeeName={currentEmployee.name}
             onLogout={handleLogout}
@@ -1564,6 +1567,7 @@ export const App: React.FC = () => {
         userRole={isManagerMode ? 'admin' : 'staff'}
         userId={session.user.id}
         forceOpen={isTutorialManualOpen}
+        suppressAutoOpen={needsForcePinChange}
         contextTab={tutorialContextTab}
         onSwitchToFullTour={() => setTutorialContextTab(null)}
         onClose={() => {
