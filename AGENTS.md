@@ -40,8 +40,8 @@ PWA per la gestione e pianificazione dei turni di lavoro del personale di **Nico
 
 ---
 
-## Chiusura Sessione
-Al termine di **ogni compito che modifica il progetto** (senza attendere il comando `"Chiudi sessione"`):
+## Tracciamento & Pre-Commit / Push
+Al termine di **ogni compito che modifica il progetto** — e **sempre prima** di ogni `git commit` / `git push`:
 1. Aggiornare [`WORKLOG.md`](WORKLOG.md) con orari reali di inizio/fine, durata, categoria, sintesi e file toccati: **aggiornare la riga esistente** se si prosegue sullo stesso compito, oppure **aggiungerne una nuova** solo per un compito distinto.
 2. Aggiornare la sezione **Stato Corrente & Passaggio di Consegne** di questo file se cambiano **Completato**, **In Sospeso / Bug Noti** o **Prossimo Passo Immediato**.
 3. Se il task ha toccato codice/config, validare (`npm run lint`, `npm test`, `npm run build`) ed eseguire `git commit` e `git push` su `main` includendo `WORKLOG.md` e `AGENTS.md` aggiornati.
