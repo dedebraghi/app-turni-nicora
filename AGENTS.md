@@ -9,14 +9,17 @@ PWA per la gestione e pianificazione dei turni di lavoro del personale di **Nico
 - **Test & Quality**: Vitest (`npm test`), Oxlint (`npm run lint`), safety CLI database (`scripts/safety/db-safety.mjs`).
 - **Deploy**: Vercel (`app-turni-nicora`).
 - **Documentazione tecnica dettagliata**: `PROJECT.md`.
+- **Log tecnico sessioni**: `WORKLOG.md` (separato da `docs/WORKLOG_NICORA.md`, che resta il consuntivo ore/economico cliente).
 
 ## Regole Operative
-- **Auto-Commit & Push su `main` per Deploy Vercel**: dopo ogni modifica validata (`npm run lint`, `npm test`, `npm run build`), eseguire **sempre automaticamente** `git commit` e `git push` su `main` per aggiornare il deploy su Vercel, senza chiedere conferma ogni volta.
-- **Aggiornamento obbligatorio**: dopo ogni modifica rilevante (codice, fix, test, deploy), aggiornare subito la sezione `Stato Corrente & Passaggio di Consegne` qui sotto.
+- **Tracciamento Automatico Obbligatorio (ad ogni modifica)**: ogni volta che un task modifica file del progetto (codice, asset, configurazione, docs o tutorial), **prima** del commit/push l'agente DEVE in automatico:
+  1. Aggiungere una riga in [`WORKLOG.md`](WORKLOG.md) con `Data | Inizio | Fine | Durata | Categoria | Task Svolto / Decisioni Chiave | File Principali Toccati` (usando timestamp reali di sistema).
+  2. Aggiornare la sezione `Stato Corrente & Passaggio di Consegne` qui sotto se sono cambiati stato, blocchi o prossimo passo.
+- **Auto-Commit & Push su `main` per Deploy Vercel**: dopo ogni modifica validata (`npm run lint`, `npm test`, `npm run build` quando si tocca codice/config), includere anche `WORKLOG.md` e `AGENTS.md` aggiornati ed eseguire **sempre automaticamente** `git commit` e `git push` su `main` per aggiornare il deploy su Vercel, senza chiedere conferma ogni volta.
 - **Privacy Staff & Bozze**: i dipendenti vedono solo i mesi pubblicati (`sys-app-config.skills.published_months`), mai le bozze non pubblicate.
 - **Sicurezza DB**: usare `scripts/safety/db-safety.mjs` prima di operazioni distruttive o test sul database.
 
-## Stato Corrente & Passaggio di Consegne (Ultimo Aggiornamento: 28/12/2026)
+## Stato Corrente & Passaggio di Consegne (Ultimo Aggiornamento: 29/12/2026)
 - **Completato:**
   - **Saldo Economico Chiuso (28/12/2026)**: incassato integralmente in contanti il saldo concordato di **810,00 €** (40,5h) da Vittore Nicora.
   - Milestones M0–M4 documentate in `PROJECT.md` e keep-alive Supabase (`49df342`).
@@ -28,7 +31,17 @@ PWA per la gestione e pianificazione dei turni di lavoro del personale di **Nico
   - **Restyling Sezione Richieste Mobile + Desktop (23/12/2026)**: creati helper `src/components/staff/requestDisplayUtils.ts` (date con giorno della settimana senza shift UTC, periodi multi-giorno, partizione `Da valutare` / `Storico`, token cromatici botanici per tipo/stato) e card condivisa `src/components/staff/RequestCard.tsx` con gerarchia *Tipo → Chi + Quando → Dettagli/Nota → Azioni full-width ≥44px*. Rimosse ridondanze di stato (`In attesa Direzione`), il badge flottante `Direzione` su mobile e il bordo arancione fuorviante sulle card chiuse; aggiunti segmented control `Da valutare` / `In corso` | `Storico`, empty state positivo *"Tutto gestito"* e larghezza bilanciata `max-w-3xl` su desktop. Aggiunti 5 unit test in `tests/unit/request-display-utils.test.ts` (210/210 test verdi).
   - **Aggiornamento Briefing Call Gennaio 2027 (23/12/2026)**: riscritto `docs/BRIEFING_CALL_VITTORE.md` rimuovendo la convalida economica, spostando la decorrenza dei 6 mesi di assistenza alla call di gennaio 2027 (fino a luglio 2027), aggiungendo spiegazioni estensive sul *perché* di ogni punto, Cloudflare D1 a 0 €/mese come proposta di apertura, Web Push in attivazione subito, gestione account (`turni.nicora@gmail.com` vs `vittore@nicora.eu`), recupero password senza Master Key e solo 2 proposte opzionali (email automatiche Resend + "Preso visione" turni).
   - **Video Tutorial Doppiati Adattivi Desktop/Mobile & Upgrade UX Richieste/Tabellone (28/12/2026)**: generati con pipeline **Gemini 3.8 Flash / Flash-Lite TTS** (voce italiana profonda `it-it-csagent-7` — Provino 4A, normalizzata `-16 LUFS`) + **Playwright** (catture reali dell'app con cursore/highlight animati) + **HyperFrames** (cornice Dark Botanical, framing mobile esatto `390:844` con bottom dock visibile al 100%, sottotitoli WCAG AA sincronizzati, zoom dolci e progress bar) **8 video MP4** in `public/tutorials/` (`staff-1`, `staff-2`, `admin-1`, `admin-2` × `mobile 720×1280` e `desktop 1280×720`, H.264 `+faststart` + AAC 96k). Aggiunti anche nell'app: banner compatto `Richieste in sospeso` in cima al Tabellone Mobile (`MobileDayView.tsx` → apre `Richieste & Ferie`), modale `RejectRequestModal.tsx` con nota personalizzabile e pillole rapide al rifiuto (mobile + desktop), e selettori `data-testid` deterministici sui banner. Creato `src/domain/tutorialCatalog.ts`, aggiornato `OnboardingTutorial.tsx` (player adattivo `>=768px` desktop / `<768px` mobile + toggle *Schede Rapide* offline), esclusi `**/tutorials/**` e `**/*.mp4` dal precache PWA in `vite.config.ts`, fixato bug offline in `src/App.tsx` (`syncPublishedMonthsFromCloud` solo se `isSupabaseConfigured`) e aggiunti unit test in `tests/unit/onboarding-tutorial-video.test.ts` e `tests/unit/reject-request-modal.test.ts`.
-  - Differenziale ore nel `WORKLOG_NICORA.md`: 40,5h concordate (810 €) + 3,0h extra (hardening v1/v2 + restyling Fase 2) incluse gratuitamente nei 6 mesi di assistenza.
+  - **Rifinitura Tutorial `admin-2` & Prefill `EmergencyModal` (29/12/2026)**: sincronizzati zoom e click `Approva`/`Rifiuta` (`92bbf80`); animato il flusso manuale turno → Malattia → Trova Sostituto in `admin-2` (desktop e mobile) e aggiunta precompilazione `EmergencyModal` per chiave in `src/App.tsx` (`df4a7c4`).
+  - **Governance Tracciamento Automatico (29/12/2026)**: creato `WORKLOG.md` tecnico in root (storico ricostruito dai commit dal `14/11` al `29/12`) e aggiunta la sezione `Chiusura Sessione` legata direttamente allo step di auto-commit/push su `main`.
+  - Differenziale ore nel `docs/WORKLOG_NICORA.md`: 40,5h concordate (810 €) + 3,0h extra (hardening v1/v2 + restyling Fase 2) incluse gratuitamente nei 6 mesi di assistenza *(da riallineare per le attività del 23–29/12 e la scadenza assistenza luglio 2027)*.
 - **In Sospeso / Bug Noti:**
-  - Nessun blocco tecnico aperto (modifiche del 23/12/2026 committate e pushate su `main` per deploy Vercel).
+  - Nessun blocco tecnico aperto (modifica locale preesistente su `docs/Bug.txt` lasciata non committata).
 - **Prossimo Passo Immediato:** Verifica visiva su smartphone/desktop di `https://app-turni-nicora.vercel.app/` dopo il deploy Vercel in vista della demo live di gennaio con Vittore Nicora.
+
+---
+
+## Chiusura Sessione
+Al termine di **ogni compito che modifica il progetto** (e alla ricezione del comando `"Chiudi sessione"`):
+1. Aggiungere automaticamente la riga con orari reali di inizio/fine, durata, categoria, sintesi e file toccati in [`WORKLOG.md`](WORKLOG.md).
+2. Aggiornare la sezione **Stato Corrente & Passaggio di Consegne** di questo file indicando **Completato**, **In Sospeso / Bug Noti** e **Prossimo Passo Immediato**.
+3. Se il task ha toccato codice/config, validare (`npm run lint`, `npm test`, `npm run build`) ed eseguire `git commit` e `git push` su `main` includendo `WORKLOG.md` e `AGENTS.md` aggiornati.
