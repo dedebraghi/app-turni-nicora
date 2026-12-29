@@ -1536,6 +1536,7 @@ export const App: React.FC = () => {
 
       {/* Modale Sostituzione Rapida / Emergenza */}
       <EmergencyModal
+        key={emergencyTargetShift?.id || 'default'}
         isOpen={isEmergencyModalOpen}
         onClose={() => {
           setIsEmergencyModalOpen(false);
