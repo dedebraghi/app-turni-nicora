@@ -13,7 +13,7 @@ PWA per la gestione e pianificazione dei turni di lavoro del personale di **Nico
 
 ## Regole Operative
 - **Tracciamento Automatico Obbligatorio (ad ogni modifica)**: ogni volta che un task modifica file del progetto (codice, asset, configurazione, docs o tutorial), **prima** del commit/push l'agente DEVE in automatico:
-  1. Aggiungere una riga in [`WORKLOG.md`](WORKLOG.md) con `Data | Inizio | Fine | Durata | Categoria | Task Svolto / Decisioni Chiave | File Principali Toccati` (usando timestamp reali di sistema).
+  1. Aggiornare [`WORKLOG.md`](WORKLOG.md) con timestamp reali di sistema: **se il compito è lo stesso della riga appena registrata**, aggiornare **quella stessa riga** (`Fine`, `Durata`, descrizione e file toccati) senza duplicarla; aggiungere una **nuova riga** solo se il compito è distinto o in una nuova sessione.
   2. Aggiornare la sezione `Stato Corrente & Passaggio di Consegne` qui sotto se sono cambiati stato, blocchi o prossimo passo.
 - **Auto-Commit & Push su `main` per Deploy Vercel**: dopo ogni modifica validata (`npm run lint`, `npm test`, `npm run build` quando si tocca codice/config), includere anche `WORKLOG.md` e `AGENTS.md` aggiornati ed eseguire **sempre automaticamente** `git commit` e `git push` su `main` per aggiornare il deploy su Vercel, senza chiedere conferma ogni volta.
 - **Privacy Staff & Bozze**: i dipendenti vedono solo i mesi pubblicati (`sys-app-config.skills.published_months`), mai le bozze non pubblicate.
@@ -41,7 +41,7 @@ PWA per la gestione e pianificazione dei turni di lavoro del personale di **Nico
 ---
 
 ## Chiusura Sessione
-Al termine di **ogni compito che modifica il progetto** (e alla ricezione del comando `"Chiudi sessione"`):
-1. Aggiungere automaticamente la riga con orari reali di inizio/fine, durata, categoria, sintesi e file toccati in [`WORKLOG.md`](WORKLOG.md).
-2. Aggiornare la sezione **Stato Corrente & Passaggio di Consegne** di questo file indicando **Completato**, **In Sospeso / Bug Noti** e **Prossimo Passo Immediato**.
+Al termine di **ogni compito che modifica il progetto** (senza attendere il comando `"Chiudi sessione"`):
+1. Aggiornare [`WORKLOG.md`](WORKLOG.md) con orari reali di inizio/fine, durata, categoria, sintesi e file toccati: **aggiornare la riga esistente** se si prosegue sullo stesso compito, oppure **aggiungerne una nuova** solo per un compito distinto.
+2. Aggiornare la sezione **Stato Corrente & Passaggio di Consegne** di questo file se cambiano **Completato**, **In Sospeso / Bug Noti** o **Prossimo Passo Immediato**.
 3. Se il task ha toccato codice/config, validare (`npm run lint`, `npm test`, `npm run build`) ed eseguire `git commit` e `git push` su `main` includendo `WORKLOG.md` e `AGENTS.md` aggiornati.
